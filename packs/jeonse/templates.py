@@ -205,7 +205,7 @@ def build_ready_output(
             f"주택임대차보호법 제6조의3 제1항에 따라 현 임대차 계약({lease_end} 만료)에 대한 "
             f"계약갱신요구권을 행사하고자 합니다.\n"
             f"말씀 주신 {_krw_man(req_inc)} 증액(총 {_krw_man(req_total)})은 현 보증금({_krw_man(deposit)})의 "
-            f"20분의 1(5%) 상한인 {_krw_man(cap_krw)}을 {_krw_man(excess_krw)} 초과합니다.\n"
+            f"20분의 1(5%)인 법정 상한 {_krw_man(cap_krw)}보다 {_krw_man(excess_krw)} 많습니다.\n"
             f"주택임대차보호법 제6조의3 제3항 및 제7조 제2항에 따라 증액은 {_krw_man(cap_krw)} 이내"
             f"(갱신 보증금 최대 {_krw_man(max_total)}) 범위에서 협의 가능함을 회신드립니다.\n"
             f"갱신 계약서 작성 일정을 알려주시면 협조하겠습니다."

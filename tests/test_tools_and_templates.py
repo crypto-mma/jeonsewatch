@@ -98,6 +98,8 @@ def test_four_personalization_modes_produce_distinct_documents() -> None:
     p1 = {**base_profile, "goal": "stay", "renewal_right_used": False}
     out1 = build_ready_output(base_event, p1, calc_increase_cap(300_000_000, 30_000_000, False), win)
     assert "계약갱신요구권" in out1["draft_text"]
+    assert "현 보증금(3억 원)의 20분의 1(5%)인 법정 상한 1,500만 원보다 1,500만 원 많습니다." in out1["draft_text"]
+    assert "1,500만 원을 1,500만 원 초과합니다" not in out1["draft_text"]
     assert "1,500만 원 이내" in out1["draft_text"]
     assert "3억 원" in out1["draft_text"]
     assert "3억 1,500만 원" in out1["draft_text"]

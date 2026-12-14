@@ -20,19 +20,19 @@ const CLASS_LABEL = {
 
 const REASON_KO = {
   // Silence reasons (0-token prefilter)
-  registry_unchanged: "등기 재열람 변동 없음 (0호출 침묵)",
-  risk_decreased_record_only: "근저당 말소, 위험 감소 (기록만, 0호출 침묵)",
-  greeting_chitchat: "집주인 안부·명절 인사 (0호출 침묵)",
-  routine_mgmt_notice: "관리사무소 정기 공지 (0호출 침묵)",
-  normal_payment_receipt: "정상 납부 영수 (0호출 침묵)",
-  duplicate_cross_channel: "문자·메신저 중복 수신 (0호출 침묵)",
-  already_resolved_reminder: "통지 완료 후 도착한 만기 리마인더 (0호출 침묵)",
-  before_renewal_window_general_inquiry: "통지 가능 기간 한참 전 일반 문의 (0호출 침묵)",
-  user_rejected_event_type: "지난번 거절에 따라 침묵 (AGENTS.md)",
+  registry_unchanged: "등기 재열람 변동 없음",
+  risk_decreased_record_only: "근저당 말소, 위험 감소 · 기록만",
+  greeting_chitchat: "집주인 안부·명절 인사",
+  routine_mgmt_notice: "관리사무소 정기 공지",
+  normal_payment_receipt: "정상 납부 영수",
+  duplicate_cross_channel: "문자·메신저 중복 수신",
+  already_resolved_reminder: "통지 완료 후 도착한 만기 리마인더",
+  before_renewal_window_general_inquiry: "통지 가능 기간 한참 전 일반 문의",
+  user_rejected_event_type: "지난번 거절 규칙에 따라 침묵 · AGENTS.md",
   // Intervention reasons
   increase_exceeds_5pct_cap: "법정 5% 증액 상한 초과",
   in_place_draft_correction: "새 알림 없이 기존 초안 제자리 갱신",
-  renewal_window_entered: "갱신 통지 가능 기간 진입 (만기 6개월 전)",
+  renewal_window_entered: "갱신 통지 가능 기간 진입 · 만기 6개월 전",
   undecided_deadline_d14_decision_prompt: "통지 마감 D-14, 거주 목표 미정 결정 요청",
   senior_claim_ratio_exceeded: "선순위 채권 비율 허용선 초과",
   ownership_transferred: "등기부 소유권 이전 감지",
@@ -48,7 +48,7 @@ const REASON_KO = {
   // Runtime fallback reasons
   action_prepared: "대응 초안 준비 완료",
   actionable_requires_deep_agent: "개입 필요 이벤트 판정",
-  prefilter_disabled_ablation: "사전 차단 비활성화 (대조군)",
+  prefilter_disabled_ablation: "사전 차단 비활성화 · 대조군",
 };
 
 const LIVE_STATUS_KO = {
@@ -263,6 +263,78 @@ async function api(url, options = {}) {
 
 function fmtWon(n) {
   return `${Number(n).toLocaleString("ko-KR")}원`;
+}
+
+const EXCESS_PHRASE_RE =
+  /(법정\s*상한\s*(?:[0-9,]+억(?:\s*[0-9,]+만)?|[0-9,]+만|[0-9,]+)\s*원보다\s+)((?:[0-9,]+억(?:\s*[0-9,]+만)?|[0-9,]+만|[0-9,]+)\s*원\s*많습니다)/;
+
+function renderNoticeBody(el, text) {
+  const raw = String(text || "");
+  el.textContent = "";
+  const match = EXCESS_PHRASE_RE.exec(raw);
+  if (!match) {
+    el.textContent = raw;
+    return;
+  }
+  const beforeEnd = match.index + match[1].length;
+  const excessText = match[2];
+  const afterStart = beforeEnd + excessText.length;
+
+  el.appendChild(document.createTextNode(raw.slice(0, beforeEnd)));
+  const span = document.createElement("span");
+  span.className = "brick";
+  span.textContent = excessText;
+  el.appendChild(span);
+  if (afterStart < raw.length) {
+    el.appendChild(document.createTextNode(raw.slice(afterStart)));
+  }
+}
+
+function formatTimelineDetail(title, reasonText) {
+  const t = String(title || "").trim();
+  const r = String(reasonText || "").trim();
+  if (!r) return t;
+
+  const norm = (s) =>
+    s
+      .replace(/[^가-힣0-9a-zA-Z%]+/g, " ")
+      .trim()
+      .split(/\s+/)
+      .filter((w) => w.length >= 2);
+  const tNorm = t.replace(/\s+/g, "");
+  const rNorm = r.replace(/\s+/g, "");
+  if (tNorm.includes(rNorm)) return t;
+
+  const parenMatch = t.match(/^(.*?)\s*\(([^()]+)\)\s*$/);
+  if (parenMatch) {
+    const base = parenMatch[1].trim();
+    const inner = parenMatch[2].trim();
+    const innerToks = norm(inner);
+    const reasonToks = norm(r);
+
+    const innerOverlap = innerToks.filter((w) => r.includes(w)).length;
+    const reasonCovered = reasonToks.filter(
+      (w) =>
+        t.includes(w) ||
+        (w === "등기부" && t.includes("등기")) ||
+        (w === "등기" && t.includes("등기부"))
+    ).length;
+
+    if (reasonToks.length > 0 && reasonCovered / reasonToks.length >= 0.65) {
+      return t;
+    }
+    if (innerToks.length > 0 && innerOverlap / innerToks.length >= 0.5) {
+      return `${base} (${r})`;
+    }
+    return `${t} · ${r}`;
+  }
+
+  const reasonToks = norm(r);
+  const covered = reasonToks.filter((w) => t.includes(w)).length;
+  if (reasonToks.length > 0 && covered / reasonToks.length >= 0.7) {
+    return t;
+  }
+  return `${t} (${r})`;
 }
 
 function reasonToKo(code) {
@@ -490,7 +562,10 @@ function renderSheet(sheet, animate = false) {
   // Right A4 sheet
   const out = sheet.output || {};
   document.getElementById("ptitle").textContent = out.title || sheet.title || "처리 결과";
-  document.getElementById("pbody").textContent = out.draft_text || out.decision_prompt || reasonToKo(sheet.reason);
+  renderNoticeBody(
+    document.getElementById("pbody"),
+    out.draft_text || out.decision_prompt || reasonToKo(sheet.reason)
+  );
   document.getElementById("ptodo").innerHTML = out.todo_one_liner
     ? `<b>할 일</b>${out.todo_one_liner}`
     : "";
@@ -662,11 +737,13 @@ function pickTimelineEvent(idx) {
   const callTxt = item.deep_agent_invoked ? `Deep Agent 호출 (${item.llm_calls || 1}턴)` : "0호출 차단";
 
   const sel = document.getElementById("sel");
+  const detailText = formatTimelineDetail(item.title, reasonText);
   sel.innerHTML = `
     <span class="k">${item.month}개월 · ${CLASS_LABEL[cls]} · ${callTxt}${subTxt}</span>
-    <span>${item.title} (${reasonText})</span>
+    <span class="detail-text"></span>
     <button type="button" class="copy" id="open-in-s1">화면 1에서 보기</button>
   `;
+  sel.querySelector(".detail-text").textContent = detailText;
   document.getElementById("open-in-s1").addEventListener("click", async () => {
     const res = await api(`/api/event/${item.id}/run`, { method: "POST", body: JSON.stringify({}) });
     state.data.active_sheet = res.sheet;

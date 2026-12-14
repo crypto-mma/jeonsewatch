@@ -149,7 +149,7 @@ JeonseWatch는 핵심 판단 경로에서 실제 `deepagents.create_deep_agent(.
 | **기존 오픈소스·SDK 자산** | LangChain Deep Agents SDK (`deepagents`), `langchain-google-genai`, LangGraph (`SqliteSaver`, `Command`), FastAPI, Uvicorn | 에이전트 런타임, 미들웨어 인터페이스, 체크포인터, 로컬 웹 서버 |
 | **전량 신규 클린 구현 (`core/`)** | `agent.py`, `prefilter.py`, `ledger.py`, `memory_guard.py`, `verifier.py`, `bench.py` | 0토큰 사전 차단기, 범위 격리 읽기 전용 FS 백엔드, Deep Agents 오케스트레이터·텔레메트리 콜백, 리비전·멱등 장부, HMAC 토큰 메모리 가드, 근거표·라이브 본문 서버 교차 검증기, 30건 Ablation 러너 |
 | **전량 신규 클린 구현 (`packs/jeonse/`)** | `tools.py`, `templates.py`, `law/housing_lease_act.md`, `data/*` (합성 30건·등기 8종·계약서·증권·프로필) | 결정적 도구 3종, 개인화 4모드 출력(자연 `억` 표기·내부 메모 분리), 국가법령정보센터 대조 핵심 조문 발췌·정리본, 100% 합성 24개월 리플레이 데이터셋 |
-| **전량 신규 클린 구현 (`web/`, `scripts/`, `tests/`, `docs/`)** | 2화면 에디토리얼 UI(반응형 모바일 카드), 라이브 Gemini 6장면 러너, 위생 린터, 25개 pytest 테스트, 9쪽 출품 보고서 | 승인·근거 시트 + 24개월 타임라인/실측 UI, 자동화 검증 파이프라인 |
+| **전량 신규 클린 구현 (`web/`, `scripts/`, `tests/`, `docs/`)** | 2화면 에디토리얼 UI(반응형 모바일 카드), 라이브 Gemini 6장면 러너, 위생 린터, 26개 pytest 테스트, 9쪽 출품 보고서 | 승인·근거 시트 + 24개월 타임라인/실측 UI, 자동화 검증 파이프라인 |
 
 ### 7.2 참고 패턴 및 현행 법령 발췌 범위 투명 공개
 
