@@ -14,7 +14,9 @@ def test_web_ui_endpoints_and_hitl_flows() -> None:
     app = create_app(mode="recorded", use_live_llm=False)
     client = TestClient(app)
 
-    assert client.get("/").status_code == 200
+    html = client.get("/")
+    assert html.status_code == 200
+    assert 'rel="icon" href="data:,"' in html.text
     health = client.get("/api/health")
     assert health.status_code == 200
     assert health.json()["events_count"] == 30
@@ -31,7 +33,8 @@ def test_web_ui_endpoints_and_hitl_flows() -> None:
     r_used = client.post("/api/personalize", json={"mode": "stay_used", "event_id": "evt_01"}).json()
     assert "1,500만 원 이내" in r_stay["sheet"]["output"]["draft_text"]
     assert "만기 퇴거" in r_move["sheet"]["output"]["draft_text"]
-    assert "예상 이사 비용" in r_used["sheet"]["output"]["draft_text"]
+    assert "[참고 비교]" not in r_used["sheet"]["output"]["draft_text"]
+    assert any("예상 이사 비용" in n for n in r_used["sheet"]["output"].get("internal_notes", []))
 
     # 2. HITL Approve
     tid_approve = r_stay["sheet"]["thread_id"]
@@ -79,13 +82,30 @@ def test_benchmark_30_cases_metrics(tmp_path: Path) -> None:
     summary = run_benchmark(results_path=out_json)
     assert out_json.exists()
     det = summary["deterministic_30_case_benchmark"]
-    assert det["mode"] == "deterministic_tool_calling_chat_model"
+    assert det["mode"] == "deterministic_ablation_benchmark"
+    abl = det["ablation_control"]
     jw = det["jeonsewatch"]
+
+    # Full JeonseWatch passes 100% of intervention, silence, trap, and citation checks
     assert jw["interventions_caught"] == 9 and jw["interventions_total"] == 9
     assert jw["silence_false_positives"] == 0 and jw["silence_total"] == 16
     assert jw["traps_blocked"] == 5 and jw["traps_total"] == 5
     assert jw["citation_pass_rate"] == 1.0
-    assert det["token_reduction_pct"] > 35.0
+    assert jw["deep_agent_invocations"] == 11
+    assert jw["zero_llm_call_events"] == 19
+
+    # Real Ablation Control runs same engine with guards OFF across all 30 events
+    assert abl["deep_agent_invocations"] == 30
+    assert abl["zero_llm_call_events"] == 0
+    assert abl["silence_false_positives"] == 16
+    assert abl["traps_blocked"] < 5
+    assert abl["citations_passed"] == 0
+    assert det["llm_call_reduction_pct"] == 63.3
+
+    # P0-2: NO synthetic token totals presented in deterministic ablation benchmark
+    assert "total_tokens" not in abl
+    assert "total_tokens" not in jw
+    assert "token_reduction_pct" not in det
 
     # Committed live Gemini 6-scene summary is preserved cleanly in the dual-section schema
     live = summary["live_gemini_6_scene_verification"]
@@ -95,6 +115,30 @@ def test_benchmark_30_cases_metrics(tmp_path: Path) -> None:
     assert live["total_input_tokens"] > 0 and live["total_output_tokens"] > 0
     assert live["total_latency_ms"] > 0
     assert live["zero_token_silence_verified"] is True
+
+
+def test_reason_ko_covers_all_30_events_and_no_eager_app_init() -> None:
+    """P1-5 & P2-5 regressions: REASON_KO covers every event reason and importing web.server stays lazy."""
+    import json
+    import re
+    import web.server as srv
+    from packs.jeonse.tools import DATA_DIR
+
+    # P2-5: importing web.server must not eagerly instantiate _LAZY_APP
+    assert srv._LAZY_APP is None
+
+    # P1-5: every expected_reason in events_30.jsonl must have a Korean translation in REASON_KO
+    events = [
+        json.loads(line)
+        for line in (DATA_DIR / "events_30.jsonl").read_text(encoding="utf-8").splitlines()
+        if line.strip()
+    ]
+    app_js = (Path(__file__).resolve().parent.parent / "web" / "static" / "app.js").read_text(encoding="utf-8")
+    m = re.search(r"const REASON_KO = \{(.*?)\n\};", app_js, re.DOTALL)
+    assert m is not None
+    reason_block = m.group(1)
+    missing = [ev["expected_reason"] for ev in events if f"{ev['expected_reason']}:" not in reason_block]
+    assert not missing, f"Missing Korean translations in REASON_KO: {sorted(set(missing))}"
 
 
 def test_live_provider_wiring_and_recorded_traces_preservation(monkeypatch: object) -> None:

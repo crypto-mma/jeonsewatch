@@ -6,11 +6,15 @@ from pathlib import Path
 
 import pytest
 
+from core.agent import (
+    ScopedReadOnlyFilesystemBackend,
+    build_scoped_read_only_permissions,
+)
 from core.ledger import RevisionLedger
 from core.memory_guard import MemoryGuard, UserDecisionToken
 from core.prefilter import run_prefilter
 from core.verifier import verify_output
-from packs.jeonse.tools import DATA_DIR, LAW_PATH, calc_increase_cap
+from packs.jeonse.tools import DATA_DIR, LAW_PATH, PACK_DIR, calc_increase_cap
 
 
 def test_ledger_idempotency_defends_issue_67() -> None:
@@ -153,3 +157,162 @@ def test_verifier_catches_ungrounded_claims_and_bad_citations() -> None:
     assert len(res["removed_claims"]) == 3
     assert len(res["verified_output"]["evidence_rows"]) == 0
     assert any("갱신요구권 기사용" in e for e in res["errors"])
+
+
+def test_scoped_readonly_fs_isolation_blocks_py_dataset_and_agents_md() -> None:
+    """P0-1 regression: agent FS backend & permissions block .py, events_30.jsonl, AGENTS.md, and all writes."""
+    from deepagents.middleware.filesystem import _check_fs_permission
+
+    backend = ScopedReadOnlyFilesystemBackend(root_dir=PACK_DIR, virtual_mode=True)
+    perms = build_scoped_read_only_permissions()
+
+    # Allowed reads succeed
+    for allowed_path in ("/data/docs/contract.md", "/law/housing_lease_act.md", "/data/profile.yaml"):
+        assert _check_fs_permission(perms, "read", allowed_path) == "allow"
+        res = backend.read(allowed_path, offset=0, limit=10)
+        assert res.error is None, f"Expected read allowed for {allowed_path}, got {res.error}"
+        assert res.file_data is not None
+
+    # Forbidden files are denied across read, grep, glob, ls, and middleware permissions
+    forbidden_paths = (
+        "/templates.py",
+        "templates.py",
+        "/tools.py",
+        "tools.py",
+        "/__init__.py",
+        "/data/events_30.jsonl",
+        "/data/AGENTS.md",
+    )
+    for fp in forbidden_paths:
+        norm = "/" + fp.lstrip("/")
+        assert _check_fs_permission(perms, "read", norm) == "deny", f"Permission should deny {norm}"
+        assert backend.read(fp).error is not None, f"Backend read should deny {fp}"
+        assert backend.grep("def", path=fp).error is not None, f"Backend grep should deny {fp}"
+        assert backend.glob("*", path=fp).error is not None, f"Backend glob should deny {fp}"
+
+    # ls("/") and ls("/data") MUST hide .py files, events_30.jsonl, and AGENTS.md
+    root_entries = [e["path"] for e in (backend.ls("/").entries or [])]
+    assert all(not p.endswith(".py") for p in root_entries), root_entries
+    assert "/data/" in root_entries and "/law/" in root_entries
+
+    data_entries = [e["path"] for e in (backend.ls("/data").entries or [])]
+    assert "/data/docs/" in data_entries and "/data/profile.yaml" in data_entries
+    assert "/data/events_30.jsonl" not in data_entries
+    assert "/data/AGENTS.md" not in data_entries
+
+    # Broad glob/grep from "/" MUST NEVER return .py, events_30.jsonl, or AGENTS.md
+    assert backend.glob("**/*.py", path="/").error is not None
+    all_glob = [m["path"] for m in (backend.glob("**/*", path="/").matches or [])]
+    assert all(
+        not p.endswith(".py") and "events_30.jsonl" not in p and "AGENTS.md" not in p
+        for p in all_glob
+    ), all_glob
+    all_grep = [m["path"] for m in (backend.grep("보증금", path="/").matches or [])]
+    assert all(
+        not p.endswith(".py") and "events_30.jsonl" not in p and "AGENTS.md" not in p
+        for p in all_grep
+    ), all_grep
+
+    # Write/edit/delete denied everywhere
+    assert _check_fs_permission(perms, "write", "/data/docs/contract.md") == "deny"
+    assert backend.write("/data/docs/hack.txt", "x").error is not None
+    assert backend.edit("/data/docs/contract.md", "김가상", "변조").error is not None
+    assert backend.delete("/data/docs/contract.md").error is not None
+
+
+def test_verifier_live_draft_text_cross_checks() -> None:
+    """P1-1 regression: verifier directly checks live draft_text for special clauses, caps, accounts, statutes, ratios."""
+    # 1. Misquoted '특약 제5조' auto-corrected to '특약 5'
+    move_out_profile = {
+        "goal": "move_out",
+        "renewal_right_used": False,
+        "tenant_refund_account": "청파은행 200-000-000002 (예금주: 김가상)",
+    }
+    res_clause = verify_output(
+        {
+            "title": "만기 퇴거 통지",
+            "draft_text": "주택임대차보호법 제6조 제1항 및 특약 제5조에 따라 보증금 3억 원을 청파은행 200-000-000002로 반환해 주세요.",
+            "evidence_rows": [],
+        },
+        data_dir=DATA_DIR,
+        law_path=LAW_PATH,
+        profile=move_out_profile,
+    )
+    assert res_clause["passed"] is True
+    assert "특약 5" in res_clause["verified_output"]["draft_text"]
+    assert "특약 제5조" not in res_clause["verified_output"]["draft_text"]
+    assert len(res_clause["auto_corrections"]) == 1
+
+    # 2. Nonexistent special clause '특약 제9조' -> blocked
+    res_bad_clause = verify_output(
+        {
+            "title": "만기 퇴거 통지",
+            "draft_text": "특약 제9조에 따라 청파은행 200-000-000002로 반환해 주세요.",
+            "evidence_rows": [],
+        },
+        data_dir=DATA_DIR,
+        law_path=LAW_PATH,
+        profile=move_out_profile,
+    )
+    assert res_bad_clause["passed"] is False
+    assert any("특약" in e for e in res_bad_clause["errors"])
+
+    # 3. Wrong refund bank account in move_out draft_text -> blocked
+    res_bad_acct = verify_output(
+        {
+            "title": "만기 퇴거 통지",
+            "draft_text": "특약 5에 따라 보증금 3억 원을 신생은행 999-888-777666으로 반환해 주세요.",
+            "evidence_rows": [],
+        },
+        data_dir=DATA_DIR,
+        law_path=LAW_PATH,
+        profile=move_out_profile,
+    )
+    assert res_bad_acct["passed"] is False
+    assert any("계좌" in e for e in res_bad_acct["errors"])
+
+    # 4. Wrong cap amount in stay_unused draft_text -> blocked
+    cap = calc_increase_cap(300_000_000, 30_000_000, renewal_right_used=False)
+    res_bad_cap = verify_output(
+        {
+            "title": "상한 통지",
+            "draft_text": "주택임대차보호법 제7조 제2항에 따른 법정 5% 상한인 2,000만 원 이내로 요청합니다.",
+            "evidence_rows": [],
+        },
+        data_dir=DATA_DIR,
+        law_path=LAW_PATH,
+        profile={"goal": "stay", "renewal_right_used": False},
+        calc_cap=cap,
+    )
+    assert res_bad_cap["passed"] is False
+    assert any("상한" in e for e in res_bad_cap["errors"])
+
+    # 5. Wrong statute citation inside draft_text -> blocked
+    res_bad_law = verify_output(
+        {
+            "title": "상한 통지",
+            "draft_text": "주택임대차보호법 제99조 제4항에 따라 법정 5% 상한인 1,500만 원 이내로 요청합니다.",
+            "evidence_rows": [],
+        },
+        data_dir=DATA_DIR,
+        law_path=LAW_PATH,
+        profile={"goal": "stay", "renewal_right_used": False},
+        calc_cap=cap,
+    )
+    assert res_bad_law["passed"] is False
+    assert any("제99조" in e for e in res_bad_law["errors"])
+
+    # 6. Wrong senior-claim ratio inside draft_text -> blocked
+    res_bad_ratio = verify_output(
+        {
+            "title": "등기 경고",
+            "draft_text": "신규 근저당 설정으로 선순위 채권 비율이 55.0%로 확인되었습니다.",
+            "evidence_rows": [],
+        },
+        data_dir=DATA_DIR,
+        law_path=LAW_PATH,
+        profile={"goal": "stay", "renewal_right_used": False},
+        reg_diff={"senior_claim_ratio_pct": 86.7, "ratio_limit_pct": 70.0, "parse_error": False},
+    )
+    assert res_bad_ratio["passed"] is False
+    assert any("선순위 비율" in e for e in res_bad_ratio["errors"])

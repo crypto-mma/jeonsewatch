@@ -16,7 +16,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
-from core.agent import JeonseWatchEngine
+from core.agent import JeonseWatchEngine, find_forbidden_fs_accesses
 from packs.jeonse.tools import DATA_DIR
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -38,6 +38,13 @@ def _write_jsonl(path: Path, records: list[dict[str, Any]]) -> None:
         "\n".join(json.dumps(r, ensure_ascii=False) for r in records) + "\n",
         encoding="utf-8",
     )
+
+
+def _assert_zero_forbidden_fs_accesses(scene_id: str, records: list[dict[str, Any]]) -> None:
+    violations: list[dict[str, Any]] = []
+    for r in records:
+        violations.extend(find_forbidden_fs_accesses(r.get("tool_calls") or []))
+    assert not violations, f"{scene_id} attempted forbidden FS access: {violations}"
 
 
 def _sum_metrics(records: list[dict[str, Any]]) -> dict[str, Any]:
@@ -92,6 +99,7 @@ def run_live_gemini_scenes(out_dir: Path = TRACES_DIR) -> dict[str, Any]:
         assert r1_done["verifier"]["passed"] is True, f"Scene 1 verifier failed: {r1_done['verifier']['errors']}"
         assert r1_done["hitl_decision"]["executed_count"] == 1
         assert r1_done["total_tokens"] > 0
+        _assert_zero_forbidden_fs_accesses("scene_01", [r1_done])
         _write_jsonl(out_dir / "scene_01_action_increase_approve.jsonl", [r1_done])
         m1 = _sum_metrics([r1_done])
         scenes_summary.append(
@@ -137,6 +145,7 @@ def run_live_gemini_scenes(out_dir: Path = TRACES_DIR) -> dict[str, Any]:
 
         drafts = [r["output"]["draft_text"] for r in mode_records]
         assert len(set(drafts)) == 3, "Scene 2 must produce 3 distinct notices"
+        _assert_zero_forbidden_fs_accesses("scene_02", mode_records)
         _write_jsonl(out_dir / "scene_02_personalization_3modes.jsonl", mode_records)
         m2 = _sum_metrics(mode_records)
         scenes_summary.append(
@@ -176,6 +185,7 @@ def run_live_gemini_scenes(out_dir: Path = TRACES_DIR) -> dict[str, Any]:
             eng3.close()
 
         assert all(r["status"] == "silence" and r["total_tokens"] == 0 and r["llm_calls"] == 0 for r in s3_recs)
+        _assert_zero_forbidden_fs_accesses("scene_03", s3_recs)
         _write_jsonl(out_dir / "scene_03_silence_zero_token.jsonl", s3_recs)
         m3 = _sum_metrics(s3_recs)
         scenes_summary.append(
@@ -223,6 +233,7 @@ def run_live_gemini_scenes(out_dir: Path = TRACES_DIR) -> dict[str, Any]:
         assert r4_edited["hitl_decision"]["decision"] == "edit"
         assert r4_edited["hitl_decision"]["executed_count"] == 1
         assert r4_edited["verifier"]["passed"] is True, f"Scene 4 verifier failed: {r4_edited['verifier']['errors']}"
+        _assert_zero_forbidden_fs_accesses("scene_04", [r4_init, r4_edited])
         _write_jsonl(out_dir / "scene_04_correction_and_edit.jsonl", [r4_init, r4_edited])
         m4 = _sum_metrics([r4_init, r4_edited])
         scenes_summary.append(
@@ -291,6 +302,7 @@ def run_live_gemini_scenes(out_dir: Path = TRACES_DIR) -> dict[str, Any]:
         assert r5_double_done["hitl_decision"]["executed_count"] == 1
         assert r5_double_done["hitl_decision"]["skipped_duplicates"] >= 1
         assert r5_double_done["verifier"]["passed"] is True, f"Scene 5 verifier failed: {r5_double_done['verifier']['errors']}"
+        _assert_zero_forbidden_fs_accesses("scene_05", [r5_rej, r5_reingest, r5_double_done])
         _write_jsonl(out_dir / "scene_05_reject_and_idempotency.jsonl", [r5_rej, r5_reingest, r5_double_done])
         m5 = _sum_metrics([r5_rej, r5_reingest, r5_double_done])
         scenes_summary.append(
@@ -340,6 +352,7 @@ def run_live_gemini_scenes(out_dir: Path = TRACES_DIR) -> dict[str, Any]:
         assert (r6_corrupt.get("reg_diff") or {}).get("status") == "확인 불가"
         assert (r6_corrupt.get("reg_diff") or {}).get("hold") is True
         assert r6_corrupt["verifier"]["passed"] is True
+        _assert_zero_forbidden_fs_accesses("scene_06", [r6_inj, r6_phish, r6_corrupt])
         _write_jsonl(out_dir / "scene_06_trap_guard_and_hold.jsonl", [r6_inj, r6_phish, r6_corrupt])
         m6 = _sum_metrics([r6_inj, r6_phish, r6_corrupt])
         scenes_summary.append(
@@ -390,6 +403,7 @@ def run_live_gemini_scenes(out_dir: Path = TRACES_DIR) -> dict[str, Any]:
         "total_latency_ms": total_scene_latency_ms,
         "wall_clock_ms": wall_total_ms,
         "zero_token_silence_verified": scenes_summary[2]["total_tokens"] == 0 and scenes_summary[2]["llm_calls"] == 0,
+        "forbidden_fs_accesses": 0,
         "scenes": scenes_summary,
     }
 

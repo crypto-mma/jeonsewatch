@@ -4,6 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>전세파수꾼 (JeonseWatch)</title>
+  <link rel="icon" href="data:," />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
@@ -109,6 +110,11 @@
         <p class="todo" id="ptodo"></p>
       </article>
 
+      <div class="internal-note" id="internal-notes-box" hidden>
+        <div class="lbl">임차인 내부 참고 (임대인 발송 본문 제외)</div>
+        <div id="internal-notes-body"></div>
+      </div>
+
       <div class="bar" id="decision-bar">
         <button type="button" class="b ap" id="btn-approve">승인<small>approve</small></button>
         <button type="button" class="b ed" id="btn-edit">금액 수정<small>edit</small></button>
@@ -143,21 +149,21 @@
         <div class="sel" id="sel"></div>
       </section>
 
-      <aside class="sum" aria-label="토큰 요약">
-        <div class="h">30건 결정적 벤치마크 (실측)</div>
-        <p class="sub-lbl" id="det-mode-label">DeterministicJeonseChatModel · 30건</p>
+      <aside class="sum" aria-label="30건 Ablation 요약">
+        <div class="h">30건 Ablation 벤치마크</div>
+        <p class="sub-lbl" id="det-mode-label">동일 엔진 가드 OFF vs ON · 30건</p>
         <dl>
-          <div><dt>0토큰으로 끝난 이벤트</dt><dd id="sum-zero">-</dd></div>
-          <div><dt>모델을 부른 이벤트</dt><dd id="sum-called">-</dd></div>
-          <div><dt>쓴 토큰 합계</dt><dd id="sum-tokens">-</dd></div>
-          <div><dt>30건 전부 보냈을 때 대비</dt><dd id="sum-reduction">-</dd></div>
+          <div><dt>0호출 차단 이벤트</dt><dd id="sum-zero">-</dd></div>
+          <div><dt>Deep Agent 호출 이벤트</dt><dd id="sum-called">-</dd></div>
+          <div><dt>대조군(30건) 대비 호출 절감</dt><dd id="sum-reduction">-</dd></div>
+          <div><dt>서버 근거 검증 통과</dt><dd id="sum-citations">-</dd></div>
         </dl>
       </aside>
     </div>
 
     <section class="log live-box" id="live-gemini-section" hidden>
       <div class="evhead">
-        <span class="h">실제 라이브 Gemini 6장면 검증 (실측)</span>
+        <span class="h">실제 라이브 Gemini 6장면 검증 (토큰 실측)</span>
         <span class="lbl" id="live-gemini-meta"></span>
       </div>
       <table>

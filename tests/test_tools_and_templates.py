@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from packs.jeonse.templates import LEGAL_DISCLAIMER, build_ready_output
-from packs.jeonse.tools import DATA_DIR, calc_increase_cap, calc_renewal_window, compute_registry_diff
+from packs.jeonse.templates import LEGAL_DISCLAIMER, _krw_man, build_ready_output
+from packs.jeonse.tools import DATA_DIR, LAW_PATH, calc_increase_cap, calc_renewal_window, compute_registry_diff
 
 
 def test_increase_cap_5_percent_and_excess() -> None:
@@ -99,6 +99,9 @@ def test_four_personalization_modes_produce_distinct_documents() -> None:
     out1 = build_ready_output(base_event, p1, calc_increase_cap(300_000_000, 30_000_000, False), win)
     assert "계약갱신요구권" in out1["draft_text"]
     assert "1,500만 원 이내" in out1["draft_text"]
+    assert "3억 원" in out1["draft_text"]
+    assert "3억 1,500만 원" in out1["draft_text"]
+    assert "30,000만 원" not in out1["draft_text"]
     assert out1["disclaimer"] == LEGAL_DISCLAIMER
 
     # 2. move_out
@@ -106,14 +109,20 @@ def test_four_personalization_modes_produce_distinct_documents() -> None:
     out2 = build_ready_output(base_event, p2, calc_increase_cap(300_000_000, 30_000_000, False), win)
     assert "만기 퇴거" in out2["draft_text"]
     assert "청파은행 200-000-000002" in out2["draft_text"]
+    assert "특약 5" in out2["draft_text"]
+    assert "3억 원" in out2["draft_text"]
     assert "계약갱신요구권" not in out2["draft_text"]
 
-    # 3. stay + renewal_right_used=True
+    # 3. stay + renewal_right_used=True (internal moving-cost memo MUST stay out of landlord draft_text)
     p3 = {**base_profile, "goal": "stay", "renewal_right_used": True}
     out3 = build_ready_output(base_event, p3, calc_increase_cap(300_000_000, 30_000_000, True), win)
     assert "계약갱신요구권을 행사" not in out3["draft_text"]
     assert "20분의 1" not in out3["draft_text"]
-    assert "예상 이사 비용" in out3["draft_text"]
+    assert "[참고 비교]" not in out3["draft_text"]
+    assert "예상 이사 비용" not in out3["draft_text"]
+    assert any("예상 이사 비용" in note for note in out3["internal_notes"])
+    assert "3억 3,000만 원" in out3["draft_text"]
+    assert "33,000만 원" not in out3["draft_text"]
 
     # 4. undecided D-14 -> 1-line decision prompt, NO draft document
     d14_event = {"id": "evt_04", "event_type": "renewal_deadline_d14", "timestamp": "2027-02-28T09:00:00+09:00"}
@@ -123,3 +132,32 @@ def test_four_personalization_modes_produce_distinct_documents() -> None:
     assert out4["draft_text"] == ""
     assert "D-14" in (out4["decision_prompt"] or "")
     assert out4["disclaimer"] == LEGAL_DISCLAIMER
+
+
+def test_korean_eok_currency_formatting_and_dynamic_seizure_amount() -> None:
+    """P1-3 & P2-5 regressions: natural 억 formatting and dynamic seizure amount from reg_diff."""
+    assert _krw_man(300_000_000) == "3억 원"
+    assert _krw_man(330_000_000) == "3억 3,000만 원"
+    assert _krw_man(315_000_000) == "3억 1,500만 원"
+    assert _krw_man(15_000_000) == "1,500만 원"
+    assert _krw_man(45_000_000) == "4,500만 원"
+    assert _krw_man(182_400) == "182,400원"
+
+    out_seizure = build_ready_output(
+        event={"id": "evt_seiz", "event_type": "registry_seizure", "timestamp": "2027-01-05T13:10:00+09:00"},
+        profile={"deposit_krw": 300_000_000, "goal": "stay", "renewal_right_used": False},
+        reg_diff={
+            "seizures": "S-2027-99|가상지방법원|62000000|active",
+            "curr_senior_claims_krw": 62_000_000,
+            "senior_claim_ratio_pct": 80.4,
+        },
+    )
+    assert "6,200만 원" in out_seizure["draft_text"]
+    assert "4,500만 원" not in out_seizure["draft_text"]
+
+
+def test_housing_lease_act_proviso_and_honest_excerpt_labeling() -> None:
+    """P1-2 regression: 제7조 제2항 조례 단서 원문 포함 및 발췌·정리본 명시."""
+    text = LAW_PATH.read_text(encoding="utf-8")
+    assert "다만, 특별시·광역시·특별자치시·도 및 특별자치도는 관할 구역 내의 지역별 임대차 시장 여건 등을 고려하여 본문의 범위에서 증액청구의 상한을 조례로 달리 정할 수 있다." in text
+    assert "발췌" in text

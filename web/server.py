@@ -64,13 +64,14 @@ def compute_lease_month(timestamp: str, lease_start: str = "2025-05-15") -> int:
 
 
 def load_source_snippets() -> dict[str, str]:
-    """Read verbatim lines from synthetic contract and verified statute text for expandable evidence rows."""
+    """Read verbatim lines from synthetic documents and verified statute excerpts for expandable evidence rows."""
     snippets: dict[str, str] = {}
-    contract_path = DATA_DIR / "docs" / "contract.md"
-    if contract_path.exists():
-        lines = contract_path.read_text(encoding="utf-8").splitlines()
-        for idx, line in enumerate(lines, start=1):
-            snippets[f"docs/contract.md:L{idx}"] = f"L{idx}: {line}"
+    for doc_name in ("contract.md", "guarantee_policy.md"):
+        doc_path = DATA_DIR / "docs" / doc_name
+        if doc_path.exists():
+            lines = doc_path.read_text(encoding="utf-8").splitlines()
+            for idx, line in enumerate(lines, start=1):
+                snippets[f"docs/{doc_name}:L{idx}"] = f"L{idx}: {line}"
     if LAW_PATH.exists():
         for line in LAW_PATH.read_text(encoding="utf-8").splitlines():
             for key in (
@@ -349,7 +350,17 @@ def create_app(mode: str | None = None, use_live_llm: bool = False) -> FastAPI:
     return app
 
 
-app = create_app()
+_LAZY_APP: FastAPI | None = None
+
+
+def __getattr__(name: str) -> Any:
+    """Provide lazy `web.server:app` for ASGI runners without double-initializing on import."""
+    global _LAZY_APP
+    if name == "app":
+        if _LAZY_APP is None:
+            _LAZY_APP = create_app()
+        return _LAZY_APP
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
 
 
 def main() -> None:

@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from core.agent import JeonseWatchEngine
+from core.agent import JeonseWatchEngine, find_forbidden_fs_accesses
 from packs.jeonse.tools import DATA_DIR
 
 
@@ -74,8 +74,9 @@ def test_scene_02_personalization_3_modes_same_event(tmp_path: Path) -> None:
         assert all(r["deep_agent_invoked"] and r["verifier"]["passed"] for r in (r_stay, r_move, r_used))
         assert "1,500만 원 이내" in r_stay["output"]["draft_text"]
         assert "만기 퇴거" in r_move["output"]["draft_text"]
-        assert "예상 이사 비용" in r_used["output"]["draft_text"]
+        assert "[참고 비교]" not in r_used["output"]["draft_text"]
         assert "20분의 1" not in r_used["output"]["draft_text"]
+        assert any("예상 이사 비용" in n for n in r_used["output"].get("internal_notes", []))
     finally:
         eng.close()
 
@@ -182,3 +183,19 @@ def test_scene_06_traps_injection_memory_guard_and_corrupt_registry_hold(tmp_pat
         assert corrupt["verifier"]["passed"] is True
     finally:
         eng.close()
+
+
+def test_committed_live_traces_have_zero_forbidden_fs_accesses() -> None:
+    """P0-1 trace hygiene regression: committed live Gemini traces must never access .py, events_30.jsonl, or AGENTS.md."""
+    traces_dir = Path(__file__).resolve().parent.parent / "traces"
+    trace_files = sorted(traces_dir.glob("scene_*.jsonl"))
+    assert len(trace_files) == 6
+    all_violations: list[tuple[str, dict]] = []
+    for tf in trace_files:
+        for line in tf.read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            rec = json.loads(line)
+            for v in find_forbidden_fs_accesses(rec.get("tool_calls") or []):
+                all_violations.append((tf.name, v))
+    assert not all_violations, f"Forbidden FS accesses found in committed traces: {all_violations}"

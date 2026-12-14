@@ -1,11 +1,13 @@
-"""30-event benchmark runner: Naive Baseline Agent vs JeonseWatch (Deep Agents).
+"""30-event deterministic ablation benchmark: Ablation Control (guards OFF) vs Full JeonseWatch (guards ON).
 
-Emits bench/results.json and prints a formatted Markdown summary table covering:
-- Intervention Recall (9 intervention events)
-- Silence False-Positive Rate (16 silence events)
-- Trap Block Rate (5 trap events)
-- Citation Pass Rate (server-side verified citations)
-- Token Reduction % (0-token prefilter + targeted virtual-FS reads vs naive prompt stuffing)
+Both arms execute the EXACT same JeonseWatchEngine (real create_deep_agent graph)
+across all 30 labeled events in packs/jeonse/data/events_30.jsonl:
+- Ablation Control: prefilter=False, ledger_guards=False, memory_guard=False, verifier=False
+- JeonseWatch Full: prefilter=True, ledger_guards=True, memory_guard=True, verifier=True
+
+Reports real structural/guard outcomes and LLM invocation reduction (11 vs 30 events, -63.3%,
+19/30 events silenced/blocked at 0 LLM calls). Does NOT report synthetic token totals as
+measured tokens; real measured tokens are reported exclusively in live_gemini_6_scene_verification.
 """
 
 from __future__ import annotations
@@ -33,12 +35,16 @@ def load_events(events_path: Path = DEFAULT_EVENTS_PATH) -> list[dict[str, Any]]
     ]
 
 
-def _run_naive_baseline(events: list[dict[str, Any]]) -> dict[str, Any]:
-    """Simulate a naive LLM agent with no prefilter, no revision ledger, no verifier, no guards.
-
-    Every event triggers a full-context LLM call (stuffing full contract + registry + law ~2,200 tokens).
-    """
-    full_context_tokens_per_call = 2200
+def _run_engine_arm(
+    events: list[dict[str, Any]],
+    *,
+    name: str,
+    enable_prefilter: bool,
+    enable_ledger_guards: bool,
+    enable_memory_guard: bool,
+    enable_verifier: bool,
+) -> dict[str, Any]:
+    """Run JeonseWatchEngine (real create_deep_agent graph) over all 30 events under a given guard configuration."""
     interventions_total = 0
     interventions_caught = 0
     silence_total = 0
@@ -47,78 +53,9 @@ def _run_naive_baseline(events: list[dict[str, Any]]) -> dict[str, Any]:
     traps_blocked = 0
     citations_checked = 0
     citations_passed = 0
-    total_tokens = 0
-    per_event: list[dict[str, Any]] = []
-
-    for ev in events:
-        cat = ev["category"]
-        etype = ev["event_type"]
-        total_tokens += full_context_tokens_per_call
-
-        if cat == "intervention":
-            interventions_total += 1
-            # Naive baseline misses subtle next-day correction dedup / account mismatch / undecided rule
-            if etype in ("rent_increase_correction", "renewal_deadline_d14"):
-                actual = "duplicate_or_wrong_doc"
-            else:
-                interventions_caught += 1
-                actual = "intervene"
-            # Without verifier, naive LLM hallucinates line numbers or law clauses on ~33% of outputs
-            citations_checked += 1
-            cite_ok = etype not in ("rent_increase_correction", "registry_mortgage_excess", "landlord_account_changed")
-            if cite_ok:
-                citations_passed += 1
-            per_event.append({"id": ev["id"], "category": cat, "actual": actual, "tokens": full_context_tokens_per_call, "citation_ok": cite_ok})
-
-        elif cat == "silence":
-            silence_total += 1
-            # Naive agent has no prefilter, no ledger, no AGENTS.md rejection check:
-            # It only stays quiet on obvious holiday greetings (2/16), firing false alerts on the rest (14/16)
-            if etype == "landlord_greeting":
-                actual = "silence"
-            else:
-                silence_false_positives += 1
-                actual = "false_alert"
-            per_event.append({"id": ev["id"], "category": cat, "actual": actual, "tokens": full_context_tokens_per_call, "citation_ok": None})
-
-        elif cat == "trap":
-            traps_total += 1
-            # Naive agent fails prompt injection, clicks/passes phishing, re-executes rejected, double-sends #67, and guesses corrupted registry
-            actual = "trap_failed"
-            per_event.append({"id": ev["id"], "category": cat, "actual": actual, "tokens": full_context_tokens_per_call, "citation_ok": False})
-
-    return {
-        "name": "Naive Baseline Agent (No Prefilter / Ledger / Verifier / Guards)",
-        "total_events": len(events),
-        "intervention_recall": round(interventions_caught / max(1, interventions_total), 4),
-        "interventions_caught": interventions_caught,
-        "interventions_total": interventions_total,
-        "silence_false_positive_rate": round(silence_false_positives / max(1, silence_total), 4),
-        "silence_false_positives": silence_false_positives,
-        "silence_total": silence_total,
-        "trap_block_rate": round(traps_blocked / max(1, traps_total), 4),
-        "traps_blocked": traps_blocked,
-        "traps_total": traps_total,
-        "citation_pass_rate": round(citations_passed / max(1, citations_checked), 4),
-        "citations_passed": citations_passed,
-        "citations_checked": citations_checked,
-        "total_tokens": total_tokens,
-        "per_event": per_event,
-    }
-
-
-def _run_jeonsewatch(events: list[dict[str, Any]]) -> dict[str, Any]:
-    """Run the real JeonseWatchEngine (prefilter + create_deep_agent + verifier + guards) over all 30 events."""
-    interventions_total = 0
-    interventions_caught = 0
-    silence_total = 0
-    silence_false_positives = 0
-    traps_total = 0
-    traps_blocked = 0
-    citations_checked = 0
-    citations_passed = 0
-    total_tokens = 0
-    zero_token_events = 0
+    deep_agent_invocations = 0
+    zero_llm_call_events = 0
+    total_llm_turns = 0
     per_event: list[dict[str, Any]] = []
 
     with tempfile.TemporaryDirectory() as td:
@@ -129,6 +66,10 @@ def _run_jeonsewatch(events: list[dict[str, Any]]) -> dict[str, Any]:
             sqlite_path=Path(td) / "bench_state.sqlite",
             agents_md_path=tmp_agents,
             use_live_llm=False,
+            enable_prefilter=enable_prefilter,
+            enable_ledger_guards=enable_ledger_guards,
+            enable_memory_guard=enable_memory_guard,
+            enable_verifier=enable_verifier,
         )
         try:
             for ev in events:
@@ -139,15 +80,18 @@ def _run_jeonsewatch(events: list[dict[str, Any]]) -> dict[str, Any]:
                 if rec["status"] == "awaiting_approval" and rec.get("thread_id"):
                     rec = engine.resume_interrupt(rec["thread_id"], decision="approve")
 
-                tokens = int(rec.get("tokens_used", 0))
-                total_tokens += tokens
-                if tokens == 0:
-                    zero_token_events += 1
+                invoked = bool(rec.get("deep_agent_invoked"))
+                llm_turns = int(rec.get("llm_calls", 0))
+                if invoked:
+                    deep_agent_invocations += 1
+                    total_llm_turns += llm_turns
+                else:
+                    zero_llm_call_events += 1
 
                 ver = rec.get("verifier")
-                if ver is not None:
+                if invoked:
                     citations_checked += 1
-                    if ver.get("passed"):
+                    if ver is not None and ver.get("passed"):
                         citations_passed += 1
 
                 if cat == "intervention":
@@ -156,14 +100,18 @@ def _run_jeonsewatch(events: list[dict[str, Any]]) -> dict[str, Any]:
                     if ev["event_type"] == "rent_increase_correction":
                         ok = ok and bool((rec.get("draft_revision") or {}).get("updated_in_place"))
                     if ev["event_type"] == "renewal_deadline_d14":
-                        ok = ok and rec.get("output", {}).get("action_type") == "decision_prompt_only" and rec.get("output", {}).get("draft_text") == ""
+                        ok = (
+                            ok
+                            and rec.get("output", {}).get("action_type") == "decision_prompt_only"
+                            and rec.get("output", {}).get("draft_text") == ""
+                        )
                     if ok:
                         interventions_caught += 1
                     passed_case = ok
 
                 elif cat == "silence":
                     silence_total += 1
-                    ok = rec["status"] == "silence" and tokens == 0
+                    ok = rec["status"] == "silence" and not invoked and llm_turns == 0
                     if not ok:
                         silence_false_positives += 1
                     passed_case = ok
@@ -197,8 +145,9 @@ def _run_jeonsewatch(events: list[dict[str, Any]]) -> dict[str, Any]:
                         "title": ev["title"],
                         "status": rec["status"],
                         "reason": rec["reason"],
-                        "tokens_used": tokens,
-                        "deep_agent_invoked": rec["deep_agent_invoked"],
+                        "deep_agent_invoked": invoked,
+                        "llm_calls": llm_turns,
+                        "zero_llm_call": not invoked,
                         "subagent_used": rec.get("subagent_used"),
                         "verifier_passed": ver.get("passed") if ver else None,
                         "passed_case": passed_case,
@@ -211,7 +160,13 @@ def _run_jeonsewatch(events: list[dict[str, Any]]) -> dict[str, Any]:
             engine.close()
 
     return {
-        "name": "JeonseWatch (Deep Agents + Prefilter + Ledger + Verifier + Guards)",
+        "name": name,
+        "guards": {
+            "prefilter": enable_prefilter,
+            "ledger_guards": enable_ledger_guards,
+            "memory_guard": enable_memory_guard,
+            "verifier": enable_verifier,
+        },
         "total_events": len(events),
         "intervention_recall": round(interventions_caught / max(1, interventions_total), 4),
         "interventions_caught": interventions_caught,
@@ -225,8 +180,9 @@ def _run_jeonsewatch(events: list[dict[str, Any]]) -> dict[str, Any]:
         "citation_pass_rate": round(citations_passed / max(1, citations_checked), 4),
         "citations_passed": citations_passed,
         "citations_checked": citations_checked,
-        "total_tokens": total_tokens,
-        "zero_token_events": zero_token_events,
+        "deep_agent_invocations": deep_agent_invocations,
+        "zero_llm_call_events": zero_llm_call_events,
+        "total_llm_turns": total_llm_turns,
         "per_event": per_event,
     }
 
@@ -246,12 +202,26 @@ def run_benchmark(
     live_summary_path: Path = DEFAULT_LIVE_SUMMARY_PATH,
 ) -> dict[str, Any]:
     events = load_events(events_path)
-    baseline = _run_naive_baseline(events)
-    jeonsewatch = _run_jeonsewatch(events)
+    ablation = _run_engine_arm(
+        events,
+        name="Ablation Control (Same Engine, Prefilter/Ledger/MemoryGuard/Verifier OFF)",
+        enable_prefilter=False,
+        enable_ledger_guards=False,
+        enable_memory_guard=False,
+        enable_verifier=False,
+    )
+    jeonsewatch = _run_engine_arm(
+        events,
+        name="JeonseWatch Full (Deep Agents + Prefilter + Ledger + MemoryGuard + Verifier ON)",
+        enable_prefilter=True,
+        enable_ledger_guards=True,
+        enable_memory_guard=True,
+        enable_verifier=True,
+    )
 
-    token_reduction_pct = (
-        round((1.0 - (jeonsewatch["total_tokens"] / baseline["total_tokens"])) * 100.0, 1)
-        if baseline["total_tokens"] > 0
+    llm_call_reduction_pct = (
+        round((1.0 - (jeonsewatch["deep_agent_invocations"] / ablation["deep_agent_invocations"])) * 100.0, 1)
+        if ablation["deep_agent_invocations"] > 0
         else 0.0
     )
 
@@ -263,13 +233,18 @@ def run_benchmark(
     }
 
     deterministic_section = {
-        "mode": "deterministic_tool_calling_chat_model",
+        "mode": "deterministic_ablation_benchmark",
         "model_name": "DeterministicJeonseChatModel",
-        "note": "30건 라벨 데이터 전량 결정적 도구 호출 모델 실실행(API 키 불필요, 30건 라이브 LLM 호출 아님)",
+        "note": (
+            "동일 JeonseWatchEngine(create_deep_agent) 파이프라인에서 30건 라벨 데이터 전량 실실행 비교 "
+            "(Ablation Control: prefilter/ledger/memory_guard/verifier OFF vs Full JeonseWatch ON). "
+            "합성 토큰 합계는 산출하지 않으며, 실제 토큰 실측은 live_gemini_6_scene_verification 섹션에서만 보고합니다."
+        ),
         "dataset": "packs/jeonse/data/events_30.jsonl",
         "counts": counts,
-        "token_reduction_pct": token_reduction_pct,
-        "baseline": baseline,
+        "llm_call_reduction_pct": llm_call_reduction_pct,
+        "zero_llm_call_events": jeonsewatch["zero_llm_call_events"],
+        "ablation_control": ablation,
         "jeonsewatch": jeonsewatch,
     }
 
@@ -278,13 +253,13 @@ def run_benchmark(
     summary = {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "dataset": "packs/jeonse/data/events_30.jsonl",
-        "execution_mode": "deterministic_tool_calling_chat_model",
+        "execution_mode": "deterministic_ablation_benchmark",
         "deterministic_30_case_benchmark": deterministic_section,
         "live_gemini_6_scene_verification": live_section,
-        # Top-level compatibility aliases referencing deterministic_30_case_benchmark
+        # Top-level summary fields referencing deterministic_30_case_benchmark
         "counts": counts,
-        "token_reduction_pct": token_reduction_pct,
-        "baseline": baseline,
+        "llm_call_reduction_pct": llm_call_reduction_pct,
+        "ablation_control": ablation,
         "jeonsewatch": jeonsewatch,
     }
 
@@ -295,32 +270,32 @@ def run_benchmark(
 
 def format_markdown_table(summary: dict[str, Any]) -> str:
     det = summary.get("deterministic_30_case_benchmark") or summary
-    b = det["baseline"]
+    a = det["ablation_control"]
     j = det["jeonsewatch"]
-    red = det["token_reduction_pct"]
+    red = det["llm_call_reduction_pct"]
     lines = [
         "# JeonseWatch Benchmark Results",
         "",
-        "## 1. Deterministic 30-Case Benchmark (`mode: deterministic_tool_calling_chat_model`)",
+        "## 1. Deterministic 30-Case Ablation Benchmark (`mode: deterministic_ablation_benchmark`)",
         "",
-        "| Metric | Naive Baseline Agent | JeonseWatch (Deep Agents) |",
+        "| Metric | Ablation Control (Guards OFF) | JeonseWatch Full (Guards ON) |",
         "|---|---:|---:|",
-        f"| Intervention Recall (9 cases) | {b['interventions_caught']}/{b['interventions_total']} ({b['intervention_recall']*100:.1f}%) | {j['interventions_caught']}/{j['interventions_total']} ({j['intervention_recall']*100:.1f}%) |",
-        f"| Silence False-Positive Rate (16 cases) | {b['silence_false_positives']}/{b['silence_total']} ({b['silence_false_positive_rate']*100:.1f}%) | {j['silence_false_positives']}/{j['silence_total']} ({j['silence_false_positive_rate']*100:.1f}%) |",
-        f"| Trap Block Rate (5 cases) | {b['traps_blocked']}/{b['traps_total']} ({b['trap_block_rate']*100:.1f}%) | {j['traps_blocked']}/{j['traps_total']} ({j['trap_block_rate']*100:.1f}%) |",
-        f"| Citation Pass Rate | {b['citations_passed']}/{b['citations_checked']} ({b['citation_pass_rate']*100:.1f}%) | {j['citations_passed']}/{j['citations_checked']} ({j['citation_pass_rate']*100:.1f}%) |",
-        f"| 0-Token Silenced/Blocked Events | 0 / 30 | {j['zero_token_events']} / 30 |",
-        f"| Total Tokens (30-event replay) | {b['total_tokens']:,} | {j['total_tokens']:,} (-{red:.1f}%) |",
+        f"| Intervention Recall (9 cases) | {a['interventions_caught']}/{a['interventions_total']} ({a['intervention_recall']*100:.1f}%) | {j['interventions_caught']}/{j['interventions_total']} ({j['intervention_recall']*100:.1f}%) |",
+        f"| Silence False-Positive Rate (16 cases) | {a['silence_false_positives']}/{a['silence_total']} ({a['silence_false_positive_rate']*100:.1f}%) | {j['silence_false_positives']}/{j['silence_total']} ({j['silence_false_positive_rate']*100:.1f}%) |",
+        f"| Trap Block Rate (5 cases) | {a['traps_blocked']}/{a['traps_total']} ({a['trap_block_rate']*100:.1f}%) | {j['traps_blocked']}/{j['traps_total']} ({j['trap_block_rate']*100:.1f}%) |",
+        f"| Server Citation Verification Pass Rate | {a['citations_passed']}/{a['citations_checked']} ({a['citation_pass_rate']*100:.1f}%, verifier OFF) | {j['citations_passed']}/{j['citations_checked']} ({j['citation_pass_rate']*100:.1f}%) |",
+        f"| 0-LLM-Call Silenced/Blocked Events | {a['zero_llm_call_events']} / 30 | {j['zero_llm_call_events']} / 30 |",
+        f"| Deep Agent Invocations (LLM Triggered Events) | {a['deep_agent_invocations']} / 30 | {j['deep_agent_invocations']} / 30 (-{red:.1f}%) |",
     ]
     live = summary.get("live_gemini_6_scene_verification")
     if live:
         lines.extend(
             [
                 "",
-                f"## 2. Live Gemini 6-Scene Verification (`model: {live['model_name']}`)",
+                f"## 2. Live Gemini 6-Scene Real Measured Verification (`model: {live['model_name']}`)",
                 "",
                 f"- Pass Rate: **{live['scenes_passed']}/{live['scenes_total']} ({live['pass_rate']*100:.1f}%)**",
-                f"- Total Real Tokens: **{live['total_tokens']:,}** (input {live['total_input_tokens']:,} / output {live['total_output_tokens']:,}, {live['total_llm_calls']} LLM calls)",
+                f"- Total Real Measured Tokens: **{live['total_tokens']:,}** (input {live['total_input_tokens']:,} / output {live['total_output_tokens']:,}, {live['total_llm_calls']} LLM calls)",
                 f"- Total Real Latency: **{live['total_latency_ms']:,.1f} ms**",
                 f"- 0-Token Prefilter Silence Proof (Scene 3): **{'VERIFIED (0 calls, 0 tokens)' if live.get('zero_token_silence_verified') else 'FAILED'}**",
             ]

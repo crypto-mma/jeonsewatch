@@ -11,11 +11,50 @@ LEGAL_DISCLAIMER = (
 
 
 def _krw_man(amount: int) -> str:
-    """Format KRW cleanly in Korean man-won / won style."""
-    if amount % 10_000 == 0 and amount >= 10_000:
+    """Format KRW naturally in Korean eok / man-won / won style."""
+    if amount < 0:
+        return f"-{_krw_man(-amount)}"
+    if amount >= 100_000_000 and amount % 10_000 == 0:
+        eok = amount // 100_000_000
+        rem_man = (amount % 100_000_000) // 10_000
+        if rem_man == 0:
+            return f"{eok:,}억 원"
+        return f"{eok:,}억 {rem_man:,}만 원"
+    if amount >= 10_000 and amount % 10_000 == 0:
         man = amount // 10_000
         return f"{man:,}만 원"
     return f"{amount:,}원"
+
+
+def _extract_seizure_amount_krw(
+    event: dict[str, Any],
+    reg_diff: dict[str, Any] | None,
+) -> int | None:
+    """Read provisional seizure claim amount dynamically from registry diff or event data."""
+    if event.get("seizure_amount_krw") is not None:
+        try:
+            val = int(event["seizure_amount_krw"])
+            if val > 0:
+                return val
+        except (TypeError, ValueError):
+            pass
+    if reg_diff:
+        seizures_raw = str(reg_diff.get("seizures") or "")
+        for part in seizures_raw.split(";"):
+            fields = [f.strip() for f in part.split("|")]
+            if len(fields) >= 3 and fields[2].isdigit():
+                val = int(fields[2])
+                if val > 0:
+                    return val
+        senior = reg_diff.get("curr_senior_claims_krw")
+        if senior is not None:
+            try:
+                val = int(senior)
+                if val > 0:
+                    return val
+            except (TypeError, ValueError):
+                pass
+    return None
 
 
 def build_ready_output(
@@ -95,6 +134,7 @@ def build_ready_output(
                 "evidence_rows": evidence_rows,
                 "todo_one_liner": f"[{deadline}까지] 임대인({landlord})에게 만기 퇴거 및 보증금 반환 계좌 통지 발송(문자·내용증명 보관)",
                 "disclaimer": LEGAL_DISCLAIMER,
+                "internal_notes": [],
                 "checklist": [
                     "인상 협상 안건은 목표(move_out)에 따라 자동 침묵 처리됨",
                     f"만기 2개월 전({deadline}) 이전 퇴거 의사 도달 증빙 보관",
@@ -119,20 +159,21 @@ def build_ready_output(
                 ],
                 "todo_one_liner": f"[{deadline} 전] profile.yaml 목표를 stay 또는 move_out으로 확정",
                 "disclaimer": LEGAL_DISCLAIMER,
+                "internal_notes": [],
                 "checklist": ["목표 확정 전까지 외부 통지 초안 미생성"],
                 "is_update": is_update,
             }
 
         if renewal_used:
             # goal == stay and renewal_right_used == True: NO statutory 5% cap claim!
+            # Keep internal tenant moving-cost comparison OUT of the landlord-facing sendable draft_text.
             diff_vs_move = req_inc - moving_cost
             draft_text = (
                 f"{landlord} 임대인님, 안녕하세요. {address} 임차인 {tenant}입니다.\n"
                 f"말씀 주신 보증금 {_krw_man(req_inc)} 인상(총 {_krw_man(req_total)}) 제안을 확인했습니다.\n"
                 f"저는 현 주택에 계속 거주할 의사가 있으나, 단번에 {_krw_man(req_inc)} 증액은 부담이 커서 "
                 f"인근 실거래 및 관리 상태를 고려해 {_krw_man(cap_krw)} 수준으로 조정 협의가 가능하실지 여쭙습니다.\n"
-                f"편하신 시간에 협의 가능한 금액 범위를 회신해 주시면 감사하겠습니다.\n"
-                f"[참고 비교] 요구 인상액({_krw_man(req_inc)}) 대비 예상 이사 비용({_krw_man(moving_cost)}) 차이: {_krw_man(diff_vs_move)}"
+                f"편하신 시간에 협의 가능한 금액 범위를 회신해 주시면 감사하겠습니다."
             )
             evidence_rows = [
                 {"source": "docs/contract.md", "ref": "L13", "fact": f"현 임대보증금: 금 {deposit:,}원"},
@@ -148,9 +189,12 @@ def build_ready_output(
                 "evidence_rows": evidence_rows,
                 "todo_one_liner": f"[{deadline}까지] 임대인({landlord})과 증액 협상액 합의 또는 예상 이사 비용({_krw_man(moving_cost)}) 대비 이동 여부 확정",
                 "disclaimer": LEGAL_DISCLAIMER,
+                "internal_notes": [
+                    f"임차인 내부 참고 비교(임대인 발송 본문 제외): 요구 인상액({_krw_man(req_inc)}) 대비 예상 이사 비용({_krw_man(moving_cost)}) 차이 {_krw_man(diff_vs_move)}",
+                ],
                 "checklist": [
                     "갱신요구권 1회 기사용 이력 반영: 법정 5% 상한 강제 문구 자동 제외",
-                    f"이사 비용 비교 1줄 포함: 요구 인상액 {_krw_man(req_inc)} vs 예상 이사 비용 {_krw_man(moving_cost)}",
+                    f"임차인 내부 참고 비교: 요구 인상액 {_krw_man(req_inc)} vs 예상 이사 비용 {_krw_man(moving_cost)} (차액 {_krw_man(diff_vs_move)})",
                 ],
                 "is_update": is_update,
             }
@@ -183,6 +227,7 @@ def build_ready_output(
             "evidence_rows": evidence_rows,
             "todo_one_liner": f"[{deadline}까지] 갱신요구권 행사 및 {_krw_man(cap_krw)} 상한 회신 통지 발송 후 도달 증빙 저장",
             "disclaimer": LEGAL_DISCLAIMER,
+            "internal_notes": [],
             "checklist": [
                 f"요구 인상액 {_krw_man(req_inc)} -> 법정 상한 {_krw_man(cap_krw)} (초과 {_krw_man(excess_krw)})",
                 "증액분 발생 시 갱신 계약서 작성 후 별도 확정일자 부여 확인",
@@ -312,9 +357,11 @@ def build_ready_output(
 
     # 6. Registry: provisional seizure
     if etype == "registry_seizure":
+        seizure_amount = _extract_seizure_amount_krw(event, reg_diff)
+        amt_clause = f"(청구금액 {_krw_man(seizure_amount)})" if seizure_amount is not None else ""
         draft_text = (
             f"[가압류 즉시 알림 및 보증기관·전문가 상담 준비 요청]\n"
-            f"목적물({address}) 갑구에 가압류 등기가 접수되었습니다(청구금액 4,500만 원).\n"
+            f"목적물({address}) 갑구에 가압류 등기가 접수되었습니다{amt_clause}.\n"
             f"가압류 및 복합 권리 분쟁 가능성이 있어 아래 서류를 구비해 보증기관 통지 및 "
             f"법률 전문가(대한법률구조공단·전세피해지원센터·변호사) 확인을 즉시 진행하시기 바랍니다."
         )
@@ -325,12 +372,13 @@ def build_ready_output(
             "draft_text": draft_text,
             "decision_prompt": None,
             "evidence_rows": [
-                {"source": "docs/contract.md", "ref": "L13, L24", "fact": "보증금 300,000,000원, 계약 당시 선순위 권리 없음"},
+                {"source": "docs/contract.md", "ref": "L13, L24", "fact": f"보증금 {deposit:,}원, 계약 당시 선순위 권리 없음"},
                 {"source": "docs/guarantee_policy.md", "ref": "L11", "fact": "가압류 발생 시 보증기관 즉시 통지 의무"},
-                {"source": "등기비교", "ref": "diff_registry", "fact": f"갑구 가압류 감지: {(reg_diff or {}).get('seizures', 'S-2027-01')} (선순위 비율 {(reg_diff or {}).get('senior_claim_ratio_pct', 76.7)}%)"},
+                {"source": "등기비교", "ref": "diff_registry", "fact": f"갑구 가압류 감지: {(reg_diff or {}).get('seizures', '미확인')} (선순위 비율 {(reg_diff or {}).get('senior_claim_ratio_pct', 76.7)}%)"},
             ],
             "todo_one_liner": "[즉시 / 오늘 중] 등기부·계약서·확정일자 확인서 지참하여 보증기관 통지 및 법률 전문가 상담 예약",
             "disclaimer": LEGAL_DISCLAIMER,
+            "internal_notes": [],
             "checklist": [
                 "준비 서류 1: 최신 등기사항전부증명서 (말소사항 포함)",
                 "준비 서류 2: 임대차표준계약서 원본 및 보증금 이체 확인증",
