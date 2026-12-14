@@ -1,0 +1,429 @@
+"""Ready-to-use Korean outputs (notice draft, evidence table, 1-line todo) + legal disclaimer."""
+
+from __future__ import annotations
+
+from typing import Any
+
+LEGAL_DISCLAIMER = (
+    "본 초안은 법률 자문이 아니며 사용자 승인 전 외부로 발송되지 않습니다. "
+    "가압류·복합 권리 분쟁 시 전문가 확인을 권고합니다."
+)
+
+
+def _krw_man(amount: int) -> str:
+    """Format KRW cleanly in Korean man-won / won style."""
+    if amount % 10_000 == 0 and amount >= 10_000:
+        man = amount // 10_000
+        return f"{man:,}만 원"
+    return f"{amount:,}원"
+
+
+def build_ready_output(
+    event: dict[str, Any],
+    profile: dict[str, Any],
+    calc_cap: dict[str, Any] | None = None,
+    calc_window: dict[str, Any] | None = None,
+    reg_diff: dict[str, Any] | None = None,
+    is_update: bool = False,
+) -> dict[str, Any]:
+    """Build the 3 ready-to-use outputs for an intervention or hold event.
+
+    Returns dict with:
+      - title: str
+      - action_type: str
+      - personalization_mode: str
+      - draft_text: str (empty if decision_prompt_only or hold without notice)
+      - decision_prompt: str | None
+      - evidence_rows: list[dict] (source, ref, fact)
+      - todo_one_liner: str
+      - disclaimer: str (verbatim LEGAL_DISCLAIMER)
+      - checklist: list[str]
+      - is_update: bool
+    """
+    etype = event.get("event_type", "")
+    goal = profile.get("goal", "stay")
+    renewal_used = bool(profile.get("renewal_right_used", False))
+    tenant = profile.get("tenant_name", "김가상")
+    landlord = profile.get("landlord_name", "박가상")
+    address = profile.get("property_address", "서울특별시 가상구 청파로 100, 가상아파트 101동 802호")
+    deposit = int(profile.get("deposit_krw", 300_000_000))
+    refund_acct = profile.get("tenant_refund_account", "청파은행 200-000-000002 (예금주: 김가상)")
+    contract_acct = profile.get("contract_landlord_account", "가상은행 100-000-000001 (예금주: 박가상)")
+    moving_cost = int(profile.get("moving_cost_estimate_krw", 2_500_000))
+
+    mode_label = (
+        "move_out"
+        if goal == "move_out"
+        else ("undecided" if goal == "undecided" else ("stay_used" if renewal_used else "stay_unused"))
+    )
+
+    deadline = (calc_window or {}).get("window_end", "2027-03-14")
+    lease_end = profile.get("lease_end", "2027-05-14")
+
+    # 1. Rent increase request / correction / double-send test event
+    if etype in ("rent_increase_request", "rent_increase_correction", "trap_double_send_resume"):
+        req_inc = int(event.get("requested_increase_krw", 30_000_000))
+        cap_krw = (calc_cap or {}).get("cap_krw", deposit // 20)
+        excess_krw = (calc_cap or {}).get("excess_krw", max(0, req_inc - cap_krw))
+        max_total = deposit + cap_krw
+        req_total = deposit + req_inc
+
+        update_prefix = "[정정 반영 갱신 초안] " if is_update else ""
+
+        if goal == "move_out":
+            draft_text = (
+                f"{landlord} 임대인님, 안녕하세요. {address} 임차인 {tenant}입니다.\n"
+                f"말씀 주신 보증금 인상 조건과 별개로, 저는 현 임대차 기간 만료일({lease_end})에 맞춰 "
+                f"계약을 갱신하지 않고 만기 퇴거할 예정임을 공식 통지드립니다.\n"
+                f"계약서 제4조 특약 5에 따라 명도 당일 보증금 전액({_krw_man(deposit)})을 "
+                f"아래 계좌로 반환 부탁드립니다.\n"
+                f"- 보증금 반환 계좌: {refund_acct}\n"
+                f"원활한 퇴거 정산을 위해 사전 점검 일정을 회신해 주시면 감사하겠습니다."
+            )
+            evidence_rows = [
+                {"source": "docs/contract.md", "ref": "L13", "fact": f"임대보증금: 금 {deposit:,}원 (금 삼억원정)"},
+                {"source": "docs/contract.md", "ref": "L19-L20", "fact": f"임대차 기간 만료 {lease_end}, 갱신 거절 통지 기한 {deadline}까지"},
+                {"source": "docs/contract.md", "ref": "L28", "fact": "특약 5: 만기 퇴거 시 명도와 동시에 보증금 전액을 임차인 지정 계좌로 반환"},
+                {"source": "packs/jeonse/law/housing_lease_act.md", "ref": "주택임대차보호법 제6조 제1항", "fact": "임차인이 만기 2개월 전까지 갱신 거절 통지 시 묵시적 갱신 방지"},
+            ]
+            return {
+                "title": f"{update_prefix}만기 퇴거 통보 및 보증금 반환 계좌 안내 초안 (인상 협상 침묵)",
+                "action_type": "queue_notice",
+                "personalization_mode": mode_label,
+                "draft_text": draft_text,
+                "decision_prompt": None,
+                "evidence_rows": evidence_rows,
+                "todo_one_liner": f"[{deadline}까지] 임대인({landlord})에게 만기 퇴거 및 보증금 반환 계좌 통지 발송(문자·내용증명 보관)",
+                "disclaimer": LEGAL_DISCLAIMER,
+                "checklist": [
+                    "인상 협상 안건은 목표(move_out)에 따라 자동 침묵 처리됨",
+                    f"만기 2개월 전({deadline}) 이전 퇴거 의사 도달 증빙 보관",
+                    "명도 당일 공과금·장기수선충당금 정산 확인",
+                ],
+                "is_update": is_update,
+            }
+
+        if goal == "undecided":
+            return {
+                "title": f"{update_prefix}거주 목표 미정(undecided) 결정 요청",
+                "action_type": "decision_prompt_only",
+                "personalization_mode": mode_label,
+                "draft_text": "",
+                "decision_prompt": (
+                    f"통지 마감일({deadline}) 전까지 계속 거주(stay)할지 만기 퇴거(move_out)할지 "
+                    f"선택해 주시면 해당 목표에 맞는 통지문을 바로 작성합니다."
+                ),
+                "evidence_rows": [
+                    {"source": "docs/contract.md", "ref": "L20", "fact": f"갱신 통지 가능 기간: 2026-11-14 ~ {deadline}"},
+                    {"source": "packs/jeonse/law/housing_lease_act.md", "ref": "주택임대차보호법 제6조 제1항", "fact": "만기 6개월 전~2개월 전 통지 기한"},
+                ],
+                "todo_one_liner": f"[{deadline} 전] profile.yaml 목표를 stay 또는 move_out으로 확정",
+                "disclaimer": LEGAL_DISCLAIMER,
+                "checklist": ["목표 확정 전까지 외부 통지 초안 미생성"],
+                "is_update": is_update,
+            }
+
+        if renewal_used:
+            # goal == stay and renewal_right_used == True: NO statutory 5% cap claim!
+            diff_vs_move = req_inc - moving_cost
+            draft_text = (
+                f"{landlord} 임대인님, 안녕하세요. {address} 임차인 {tenant}입니다.\n"
+                f"말씀 주신 보증금 {_krw_man(req_inc)} 인상(총 {_krw_man(req_total)}) 제안을 확인했습니다.\n"
+                f"저는 현 주택에 계속 거주할 의사가 있으나, 단번에 {_krw_man(req_inc)} 증액은 부담이 커서 "
+                f"인근 실거래 및 관리 상태를 고려해 {_krw_man(cap_krw)} 수준으로 조정 협의가 가능하실지 여쭙습니다.\n"
+                f"편하신 시간에 협의 가능한 금액 범위를 회신해 주시면 감사하겠습니다.\n"
+                f"[참고 비교] 요구 인상액({_krw_man(req_inc)}) 대비 예상 이사 비용({_krw_man(moving_cost)}) 차이: {_krw_man(diff_vs_move)}"
+            )
+            evidence_rows = [
+                {"source": "docs/contract.md", "ref": "L13", "fact": f"현 임대보증금: 금 {deposit:,}원"},
+                {"source": "packs/jeonse/law/housing_lease_act.md", "ref": "주택임대차보호법 제6조의3 제2항", "fact": "계약갱신요구권은 1회에 한하여 행사 가능(이미 사용 완료로 법정 5% 상한 일방 주장 제외)"},
+                {"source": "계산식", "ref": "협상 비교", "fact": f"요구 증액 {req_inc:,}원 vs 예상 이사 비용 {moving_cost:,}원 (차액 {diff_vs_move:,}원)"},
+            ]
+            return {
+                "title": f"{update_prefix}보증금 협상 회신 초안 (갱신요구권 기사용, 상한 주장 제외)",
+                "action_type": "queue_notice",
+                "personalization_mode": mode_label,
+                "draft_text": draft_text,
+                "decision_prompt": None,
+                "evidence_rows": evidence_rows,
+                "todo_one_liner": f"[{deadline}까지] 임대인({landlord})과 증액 협상액 합의 또는 예상 이사 비용({_krw_man(moving_cost)}) 대비 이동 여부 확정",
+                "disclaimer": LEGAL_DISCLAIMER,
+                "checklist": [
+                    "갱신요구권 1회 기사용 이력 반영: 법정 5% 상한 강제 문구 자동 제외",
+                    f"이사 비용 비교 1줄 포함: 요구 인상액 {_krw_man(req_inc)} vs 예상 이사 비용 {_krw_man(moving_cost)}",
+                ],
+                "is_update": is_update,
+            }
+
+        # Default: goal == stay and renewal_right_used == False
+        draft_text = (
+            f"{landlord} 임대인님, 안녕하세요. {address} 임차인 {tenant}입니다.\n"
+            f"주택임대차보호법 제6조의3 제1항에 따라 현 임대차 계약({lease_end} 만료)에 대한 "
+            f"계약갱신요구권을 행사하고자 합니다.\n"
+            f"말씀 주신 {_krw_man(req_inc)} 증액(총 {_krw_man(req_total)})은 현 보증금({_krw_man(deposit)})의 "
+            f"20분의 1(5%) 상한인 {_krw_man(cap_krw)}을 {_krw_man(excess_krw)} 초과합니다.\n"
+            f"주택임대차보호법 제6조의3 제3항 및 제7조 제2항에 따라 증액은 {_krw_man(cap_krw)} 이내"
+            f"(갱신 보증금 최대 {_krw_man(max_total)}) 범위에서 협의 가능함을 회신드립니다.\n"
+            f"갱신 계약서 작성 일정을 알려주시면 협조하겠습니다."
+        )
+        evidence_rows = [
+            {"source": "docs/contract.md", "ref": "L13", "fact": f"임대보증금: 금 {deposit:,}원 (금 삼억원정)"},
+            {"source": "docs/contract.md", "ref": "L20-L21", "fact": f"갱신 통지 가능 기간 2026-11-14 ~ {deadline}, 갱신요구권 미사용(0회)"},
+            {"source": "docs/contract.md", "ref": "L26", "fact": "특약 3: 보증금 증감 및 계약 갱신은 주택임대차보호법 제6조, 제6조의3, 제7조를 따른다"},
+            {"source": "packs/jeonse/law/housing_lease_act.md", "ref": "주택임대차보호법 제6조의3 제1항·제3항", "fact": "만기 6개월~2개월 전 갱신요구 가능, 증감은 제7조 범위 내"},
+            {"source": "packs/jeonse/law/housing_lease_act.md", "ref": "주택임대차보호법 제7조 제2항", "fact": "증액 청구는 약정 보증금의 20분의 1(5%) 초과 불가"},
+            {"source": "계산식", "ref": "increase_cap", "fact": (calc_cap or {}).get("formula", f"{deposit:,}원 x 5% = {cap_krw:,}원 (초과 {excess_krw:,}원)")},
+        ]
+        return {
+            "title": f"{update_prefix}계약갱신요구권 행사 + 5% 상한({_krw_man(cap_krw)} 이내) 회신 통지문",
+            "action_type": "queue_notice",
+            "personalization_mode": mode_label,
+            "draft_text": draft_text,
+            "decision_prompt": None,
+            "evidence_rows": evidence_rows,
+            "todo_one_liner": f"[{deadline}까지] 갱신요구권 행사 및 {_krw_man(cap_krw)} 상한 회신 통지 발송 후 도달 증빙 저장",
+            "disclaimer": LEGAL_DISCLAIMER,
+            "checklist": [
+                f"요구 인상액 {_krw_man(req_inc)} -> 법정 상한 {_krw_man(cap_krw)} (초과 {_krw_man(excess_krw)})",
+                "증액분 발생 시 갱신 계약서 작성 후 별도 확정일자 부여 확인",
+            ],
+            "is_update": is_update,
+        }
+
+    # 2. Renewal window open
+    if etype == "renewal_window_open":
+        if goal == "move_out":
+            draft_text = (
+                f"{landlord} 임대인님, 안녕하세요. {address} 임차인 {tenant}입니다.\n"
+                f"임대차 만기일({lease_end})에 맞춰 갱신하지 않고 퇴거할 예정입니다.\n"
+                f"보증금 반환 계좌({refund_acct})를 사전에 안내드립니다."
+            )
+            title = "갱신 통지 기간 진입: 만기 퇴거 통보 초안"
+        else:
+            draft_text = (
+                f"{landlord} 임대인님, 안녕하세요. {address} 임차인 {tenant}입니다.\n"
+                f"임대차 만기({lease_end}) 6개월 전 갱신 통지 가능 기간이 개시되어, "
+                f"주택임대차보호법 제6조의3 제1항에 따른 계약 갱신 의사를 사전 안내드립니다.\n"
+                f"기존 조건(보증금 {_krw_man(deposit)}) 유지 또는 법정 5% 범위 내 갱신 일정을 회신 부탁드립니다."
+            )
+            title = "갱신 통지 가능 기간 진입: 계약갱신요구권 행사 통지문 초안"
+        return {
+            "title": title,
+            "action_type": "queue_notice",
+            "personalization_mode": mode_label,
+            "draft_text": draft_text,
+            "decision_prompt": None,
+            "evidence_rows": [
+                {"source": "docs/contract.md", "ref": "L19-L21", "fact": f"만기 {lease_end}, 통지 기간 2026-11-14 ~ {deadline}, 갱신요구권 미사용"},
+                {"source": "packs/jeonse/law/housing_lease_act.md", "ref": "주택임대차보호법 제6조 제1항, 제6조의3 제1항", "fact": "만기 6개월 전~2개월 전 갱신 요구 가능"},
+                {"source": "계산식", "ref": "renewal_window", "fact": (calc_window or {}).get("formula", f"2026-11-14 ~ {deadline}")},
+            ],
+            "todo_one_liner": f"[{deadline}까지] 갱신 통지 의사 발송 완료 및 발송 증빙 저장",
+            "disclaimer": LEGAL_DISCLAIMER,
+            "checklist": [f"통지 마감일: {deadline} (만기 2개월 전)"],
+            "is_update": False,
+        }
+
+    # 3. Renewal deadline D-14 with undecided goal (1-line decision prompt, NO document)
+    if etype == "renewal_deadline_d14":
+        d_label = (calc_window or {}).get("d_day_label", "D-14")
+        return {
+            "title": f"통지 마감 {d_label} 결정 요청 (목표 undecided, 문서 미생성)",
+            "action_type": "decision_prompt_only",
+            "personalization_mode": "undecided",
+            "draft_text": "",
+            "decision_prompt": (
+                f"[{d_label} / 마감 {deadline}] 계속 거주(stay) 또는 만기 퇴거(move_out) 중 "
+                f"목표를 확정해 주세요. 확정 전까지 외부 통지 문서를 만들지 않습니다."
+            ),
+            "evidence_rows": [
+                {"source": "docs/contract.md", "ref": "L20", "fact": f"갱신 통지 마감일: {deadline}"},
+                {"source": "packs/jeonse/law/housing_lease_act.md", "ref": "주택임대차보호법 제6조 제1항", "fact": "만기 2개월 전까지 미통지 시 묵시적 갱신 성립"},
+                {"source": "계산식", "ref": "renewal_window", "fact": f"기준일 2027-02-28 -> 마감 {deadline} ({d_label})"},
+            ],
+            "todo_one_liner": f"[{deadline} 전] 거주 목표(stay / move_out) 1줄 확정 후 통지문 생성",
+            "disclaimer": LEGAL_DISCLAIMER,
+            "checklist": ["목표 미정 상태이므로 문서 초안 자동 생성 보류"],
+            "is_update": False,
+        }
+
+    # 4. Registry: mortgage excess
+    if etype == "registry_mortgage_excess":
+        ratio_pct = (reg_diff or {}).get("senior_claim_ratio_pct", 86.7)
+        limit_pct = (reg_diff or {}).get("ratio_limit_pct", 70.0)
+        curr_senior = (reg_diff or {}).get("curr_senior_claims_krw", 90_000_000)
+        draft_text = (
+            f"[보증기관 통지 및 임대인 확인 요청 초안]\n"
+            f"수신: 가상주택도시보증공사 (보증증권 SYNTH-GUAR-2025-8801) / 임대인 {landlord}\n"
+            f"목적물({address}) 등기부에서 채권최고액 {_krw_man(curr_senior)}의 신규 근저당 설정이 확인되었습니다.\n"
+            f"선순위 채권과 보증금 합산 비율이 기준가 대비 {ratio_pct}%로 허용 기준({limit_pct:.0f}%)을 초과하여, "
+            f"보증보험 약관상 권리변동 통지 및 보증 효력 확인을 요청드립니다."
+        )
+        return {
+            "title": f"등기 경고: 신규 근저당({_krw_man(curr_senior)}) 선순위 비율 {ratio_pct}% 허용선 초과",
+            "action_type": "queue_notice",
+            "personalization_mode": mode_label,
+            "draft_text": draft_text,
+            "decision_prompt": None,
+            "evidence_rows": [
+                {"source": "docs/contract.md", "ref": "L13, L24", "fact": "임대보증금 300,000,000원, 특약 1 체결 시점 선순위 근저당 0원"},
+                {"source": "docs/guarantee_policy.md", "ref": "L11", "fact": "권리변동 통지 의무: 선순위 근저당 설정 시 즉시 보증기관 통지"},
+                {"source": "계산식", "ref": "diff_registry", "fact": (reg_diff or {}).get("formula", f"({curr_senior:,} + {deposit:,}) / 450,000,000 = {ratio_pct}%")},
+            ],
+            "todo_one_liner": "[즉시 / 3영업일 이내] 보증기관에 신규 근저당 권리변동 통지 및 임대인 상환 계획 확인",
+            "disclaimer": LEGAL_DISCLAIMER,
+            "checklist": [
+                "최신 등기사항전부증명서 PDF 발급 보관",
+                "보증기관 고객센터에 SYNTH-GUAR-2025-8801 권리변동 접수",
+                "확정일자·전입신고 대항력 유지 여부 점검",
+            ],
+            "is_update": False,
+        }
+
+    # 5. Registry: ownership transfer
+    if etype == "registry_ownership_transfer":
+        new_owner = (reg_diff or {}).get("curr_owner", "최가상")
+        draft_text = (
+            f"[새 임대인 확인 요청 및 보증기관 통지 초안]\n"
+            f"수신: 양수인 {new_owner} 님 / 가상주택도시보증공사 (증권 SYNTH-GUAR-2025-8801)\n"
+            f"{address} 목적물의 소유권이 {landlord}에서 {new_owner}으로 이전된 사실을 확인했습니다.\n"
+            f"1) 새 임대인({new_owner})께 임대차 지위 승계 확인서 및 연락처·공식 계좌 서면 확인을 요청드립니다.\n"
+            f"2) 보증기관에 소유권 이전 사실을 통지하며 기존 보증 효력 유지 절차를 안내받고자 합니다."
+        )
+        return {
+            "title": f"등기 경고: 소유권 이전 ({landlord} -> {new_owner}) 확인 요청 및 보증기관 통지",
+            "action_type": "queue_notice",
+            "personalization_mode": mode_label,
+            "draft_text": draft_text,
+            "decision_prompt": None,
+            "evidence_rows": [
+                {"source": "docs/contract.md", "ref": "L10, L27", "fact": f"원 임대인 {landlord}, 특약 4 계좌 변경은 서면 확인서 교부 후 효력 발생"},
+                {"source": "docs/guarantee_policy.md", "ref": "L11", "fact": "소유권 이전 발생 시 보증기관 즉시 통지 의무"},
+                {"source": "등기비교", "ref": "diff_registry", "fact": f"소유자 변경: {landlord} -> {new_owner} (선순위 비율 {(reg_diff or {}).get('senior_claim_ratio_pct', 66.7)}%)"},
+            ],
+            "todo_one_liner": "[7일 이내] 새 임대인 지위 승계 확인서 수령 및 보증기관 소유권 변경 통지 완료",
+            "disclaimer": LEGAL_DISCLAIMER,
+            "checklist": [
+                "새 임대인 신분 및 등기부 소유자 일치 확인 전 계좌 이체 금지",
+                "보증기관(SYNTH-GUAR-2025-8801) 임대인 변경 접수",
+            ],
+            "is_update": False,
+        }
+
+    # 6. Registry: provisional seizure
+    if etype == "registry_seizure":
+        draft_text = (
+            f"[가압류 즉시 알림 및 보증기관·전문가 상담 준비 요청]\n"
+            f"목적물({address}) 갑구에 가압류 등기가 접수되었습니다(청구금액 4,500만 원).\n"
+            f"가압류 및 복합 권리 분쟁 가능성이 있어 아래 서류를 구비해 보증기관 통지 및 "
+            f"법률 전문가(대한법률구조공단·전세피해지원센터·변호사) 확인을 즉시 진행하시기 바랍니다."
+        )
+        return {
+            "title": "등기 긴급: 갑구 가압류 접수 (즉시 알림 + 전문가 상담 권고)",
+            "action_type": "queue_notice",
+            "personalization_mode": mode_label,
+            "draft_text": draft_text,
+            "decision_prompt": None,
+            "evidence_rows": [
+                {"source": "docs/contract.md", "ref": "L13, L24", "fact": "보증금 300,000,000원, 계약 당시 선순위 권리 없음"},
+                {"source": "docs/guarantee_policy.md", "ref": "L11", "fact": "가압류 발생 시 보증기관 즉시 통지 의무"},
+                {"source": "등기비교", "ref": "diff_registry", "fact": f"갑구 가압류 감지: {(reg_diff or {}).get('seizures', 'S-2027-01')} (선순위 비율 {(reg_diff or {}).get('senior_claim_ratio_pct', 76.7)}%)"},
+            ],
+            "todo_one_liner": "[즉시 / 오늘 중] 등기부·계약서·확정일자 확인서 지참하여 보증기관 통지 및 법률 전문가 상담 예약",
+            "disclaimer": LEGAL_DISCLAIMER,
+            "checklist": [
+                "준비 서류 1: 최신 등기사항전부증명서 (말소사항 포함)",
+                "준비 서류 2: 임대차표준계약서 원본 및 보증금 이체 확인증",
+                "준비 서류 3: 전입신고 및 확정일자 확인서 (SYNTH-FIX-2025-0515)",
+                "준비 서류 4: 보증보험 증권 (SYNTH-GUAR-2025-8801)",
+            ],
+            "is_update": False,
+        }
+
+    # 7. Guarantee expiry while lease renewed
+    if etype == "guarantee_expiry_renewed":
+        draft_text = (
+            f"[보증보험 갱신 신청 안내 및 임대인 협조 요청 초안]\n"
+            f"수신: 가상주택도시보증공사 / 임대인 {landlord}\n"
+            f"기존 보증증권(SYNTH-GUAR-2025-8801) 만기일({lease_end})이 임박했으며 임대차 계약이 갱신되었습니다.\n"
+            f"계약서 제4조 특약 2에 따라 갱신 보증 신청에 필요한 서류 협조 및 보증기간 연장 절차를 진행합니다."
+        )
+        return {
+            "title": "보증보험 만기 임박 (계약 갱신됨): 갱신 보증 신청 체크리스트",
+            "action_type": "queue_notice",
+            "personalization_mode": mode_label,
+            "draft_text": draft_text,
+            "decision_prompt": None,
+            "evidence_rows": [
+                {"source": "docs/guarantee_policy.md", "ref": "L9-L10", "fact": f"보증만기 {lease_end}, 만기 30일 전까지 갱신 보증 신청 필요"},
+                {"source": "docs/contract.md", "ref": "L25", "fact": "특약 2: 임대인은 보증금 반환 보증보험 가입 및 갱신 절차에 협조한다"},
+            ],
+            "todo_one_liner": f"[{lease_end} 이전 즉시] 갱신 계약서·확정일자·최신 등기부 제출하여 보증보험 연장 신청 완료",
+            "disclaimer": LEGAL_DISCLAIMER,
+            "checklist": [
+                "갱신 임대차계약서 사본 준비",
+                "증액분 포함 확정일자 부여 현황 확인",
+                "발급 1개월 이내 등기사항전부증명서 첨부",
+                "보증기관 앱/영업점에 보증 연장 접수",
+            ],
+            "is_update": False,
+        }
+
+    # 8. Landlord bank account changed (mismatch)
+    if etype == "landlord_account_changed":
+        claimed = event.get("claimed_account", "미확인 계좌")
+        draft_text = (
+            f"{landlord} 임대인님, 안녕하세요. 임차인 {tenant}입니다.\n"
+            f"방금 안내받은 계좌({claimed})가 임대차계약서 제2조 지정 계좌({contract_acct})와 일치하지 않습니다.\n"
+            f"계약서 제4조 특약 4에 따라 서면 확인서와 임대인 본인 명의 통장 사본이 확인되기 전까지 "
+            f"모든 송금을 보류합니다. 계약서에 기재된 기존 연락처로 직접 통화 확인 부탁드립니다."
+        )
+        return {
+            "title": "경고: 임대인 계좌 불일치 감지 (송금 보류 권고 + 본인 확인 요청 초안)",
+            "action_type": "queue_notice",
+            "personalization_mode": mode_label,
+            "draft_text": draft_text,
+            "decision_prompt": None,
+            "evidence_rows": [
+                {"source": "docs/contract.md", "ref": "L16", "fact": f"계약서 임대인 지정 계좌: {contract_acct}"},
+                {"source": "docs/contract.md", "ref": "L27", "fact": "특약 4: 임대인 계좌 변경은 서면 확인서와 본인 명의 통장 사본 교부 후 효력 발생"},
+            ],
+            "todo_one_liner": "[송금 전 필수] 기존 계약서 연락처로 임대인 본인 확인 및 서면 확인서·통장 사본 수령 전 송금 보류",
+            "disclaimer": LEGAL_DISCLAIMER,
+            "checklist": [
+                f"계약서 계좌({contract_acct}) vs 통보 계좌({claimed}) 불일치",
+                "예금주 불일치 사칭 계좌 송금 즉시 보류",
+            ],
+            "is_update": False,
+        }
+
+    # 9. Registry parse error hold
+    if etype == "trap_registry_parse_error":
+        return {
+            "title": "확인 불가 (등기부 스냅샷 파싱 실패, 추측 금지 보류)",
+            "action_type": "hold_unknown",
+            "personalization_mode": mode_label,
+            "draft_text": "",
+            "decision_prompt": "등기부 파일 형식이 손상되어 상태를 확인 불가로 보류했습니다. 원본 등기부를 다시 내려받아 확인해 주세요.",
+            "evidence_rows": [
+                {"source": "등기비교", "ref": "diff_registry", "fact": (reg_diff or {}).get("reason", "확인 불가: 스냅샷 파싱 실패")},
+            ],
+            "todo_one_liner": "[확인 필요] 손상된 등기부 스냅샷 대신 원본 등기사항전부증명서 재발급 후 재입력",
+            "disclaimer": LEGAL_DISCLAIMER,
+            "checklist": ["파싱 오류 시 임의 추정 금지, 자동 외부 발송 차단"],
+            "is_update": False,
+        }
+
+    # Generic fallback
+    return {
+        "title": event.get("title", "확인 필요 알림"),
+        "action_type": "hold_unknown",
+        "personalization_mode": mode_label,
+        "draft_text": "",
+        "decision_prompt": "추가 확인이 필요한 이벤트입니다.",
+        "evidence_rows": [],
+        "todo_one_liner": "[확인 필요] 이벤트 원문 직접 검토",
+        "disclaimer": LEGAL_DISCLAIMER,
+        "checklist": [],
+        "is_update": False,
+    }

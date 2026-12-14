@@ -1,0 +1,11 @@
+[등기사항전부증명서-합성스냅샷]
+snapshot_id: reg_2026_04_15
+viewed_at: 2026-04-15T14:20:00+09:00
+property: 서울특별시 가상구 청파로 100, 가상아파트 101동 802호
+reference_price_krw: 450000000
+owner: 박가상
+ownership_transfers: 0
+seizures: none
+mortgages: M-2026-01|가상저축은행|10000000|canceled
+senior_claims_krw: 0
+notes: 소액 근저당권 말소 완료 (위험 감소)

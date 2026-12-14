@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>전세파수꾼 (JeonseWatch)</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="top">
+    <span class="brand">전세파수꾼</span>
+    <nav class="nav" aria-label="화면 전환">
+      <a href="#s1" id="n1" aria-current="page">승인 화면</a>
+      <a href="#s2" id="n2">24개월 기록</a>
+    </nav>
+  </header>
+
+  <!-- SCREEN 1: APPROVAL & EVIDENCE SHEET (1440x900 single-viewport + 390x844 mobile) -->
+  <main id="s1" class="s1">
+    <div class="left">
+      <section class="s-event">
+        <div class="evhead">
+          <span class="h" id="ev-heading">집주인 문자 · 만기 4개월 전</span>
+          <span class="lbl" id="ev-meta">합성 데이터</span>
+        </div>
+        <p class="quote" id="ev-quote">불러오는 중...</p>
+      </section>
+
+      <section class="s-switch sw">
+        <span class="lbl">목표</span>
+        <div class="seg" role="group" aria-label="목표">
+          <button type="button" data-mode="stay_unused" aria-pressed="true">
+            <span class="long">계속 살기</span><span class="short">살기</span>
+          </button>
+          <button type="button" data-mode="move_out" aria-pressed="false">
+            <span class="long">이사 나가기</span><span class="short">이사</span>
+          </button>
+          <button type="button" data-mode="stay_used" aria-pressed="false">
+            <span class="long">갱신요구권 이미 1회 사용</span><span class="short">1회 사용</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="s-steps">
+        <details open id="steps-details">
+          <summary class="h" id="steps-summary" style="list-style:none">에이전트가 한 일 · 6단계</summary>
+          <table class="steps">
+            <tbody id="steps-tbody"></tbody>
+          </table>
+        </details>
+      </section>
+
+      <section class="s-evid">
+        <div class="evhead">
+          <span class="h">근거표</span>
+          <span class="lbl" id="verifier-summary">서버 검증 대기</span>
+        </div>
+        <table class="ev">
+          <thead>
+            <tr>
+              <th>근거</th>
+              <th class="src">출처</th>
+              <th class="v">값</th>
+              <th>검증</th>
+            </tr>
+          </thead>
+          <tbody id="ev-tbody"></tbody>
+        </table>
+        <p class="note">지역 조례로 상한이 더 낮을 수 있습니다. 행을 클릭하면 원문 출처를 펼칩니다.</p>
+      </section>
+    </div>
+
+    <div class="right">
+      <article class="paper" id="paper-sheet" aria-label="통지문 초안">
+        <div class="phead">
+          <span class="h" style="margin:0">통지문 초안</span>
+          <button type="button" class="copy" id="copy-btn">복사</button>
+        </div>
+        <div class="row"><span>수신</span><span id="p-to">임대인 귀하</span></div>
+        <div class="row"><span>발신</span><span id="p-from">임차인</span></div>
+        <h2 class="ptitle" id="ptitle">계약 갱신 요구와 보증금 증액 상한 안내</h2>
+        <div class="pbody" id="pbody"></div>
+
+        <!-- Inline amount/text editor revealed when user clicks 금액 수정 edit -->
+        <div class="inline-edit" id="edit-box" hidden>
+          <div class="edit-row">
+            <label for="edit-amount" class="lbl">제안 증액 금액 (원)</label>
+            <input type="number" id="edit-amount" step="1000000" min="0" value="15000000" />
+          </div>
+          <p class="brick edit-warn" id="edit-warn" hidden>법정 5% 상한(15,000,000원)을 넘습니다. 사람 결정으로 진행할 수 있습니다.</p>
+          <textarea id="edit-textarea" rows="5"></textarea>
+          <div class="edit-actions">
+            <button type="button" class="b ed" id="confirm-edit-btn">수정 반영 승인<small>edit</small></button>
+            <button type="button" class="b rj" id="cancel-edit-btn">취소</button>
+          </div>
+        </div>
+
+        <!-- Inline reject reason revealed when user clicks 거절 reject -->
+        <div class="inline-reject" id="reject-box" hidden>
+          <label for="reject-reason" class="lbl">거절 사유 (선택, AGENTS.md 기록)</label>
+          <input type="text" id="reject-reason" placeholder="예: 직접 통화 후 결정, 이 유형은 알리지 마" />
+          <div class="edit-actions">
+            <button type="button" class="b ed" id="confirm-reject-btn">거절 확정<small>reject</small></button>
+            <button type="button" class="b rj" id="cancel-reject-btn">취소</button>
+          </div>
+        </div>
+
+        <p class="todo" id="ptodo"></p>
+      </article>
+
+      <div class="bar" id="decision-bar">
+        <button type="button" class="b ap" id="btn-approve">승인<small>approve</small></button>
+        <button type="button" class="b ed" id="btn-edit">금액 수정<small>edit</small></button>
+        <button type="button" class="b rj" id="btn-reject">거절<small>reject</small></button>
+      </div>
+      <div class="status-line" id="decision-status" hidden></div>
+      <p class="disc" id="disc-text">본 초안은 법률 자문이 아니며 사용자 승인 전 외부로 발송되지 않습니다. 가압류·복합 권리 분쟁 시 전문가 확인을 권고합니다.</p>
+    </div>
+  </main>
+
+  <!-- SCREEN 2: 24-MONTH TIMELINE & SILENCE LOG (1440x900 + 390x844 mobile) -->
+  <main id="s2" class="s2" hidden>
+    <div class="filters" role="group" aria-label="필터">
+      <button type="button" class="chip" data-f="all" aria-pressed="true">전체<b id="cnt-all">30</b></button>
+      <button type="button" class="chip" data-f="int" aria-pressed="false">개입<b id="cnt-int">9</b></button>
+      <button type="button" class="chip" data-f="sil" aria-pressed="false">0토큰 침묵<b id="cnt-sil">16</b></button>
+      <button type="button" class="chip" data-f="trap" aria-pressed="false">함정 차단<b id="cnt-trap">5</b></button>
+      <span class="lbl span" id="s2-span">계약 24개월 · 리플레이 30건 · 합성 데이터</span>
+    </div>
+
+    <div class="grid2">
+      <section class="board">
+        <div class="evhead">
+          <span class="h">24개월 타임라인 <span class="lbl" style="font-weight:400">실제 리플레이 날짜 기준 월 배치</span></span>
+          <span class="legend">
+            <span class="mk int"><i></i> 개입</span>
+            <span class="mk sil"><i></i> 침묵</span>
+            <span class="mk trap"><i></i> 함정 차단</span>
+          </span>
+        </div>
+        <div class="tl" id="tl"></div>
+        <div class="sel" id="sel"></div>
+      </section>
+
+      <aside class="sum" aria-label="토큰 요약">
+        <div class="h">토큰 요약 (실측)</div>
+        <dl>
+          <div><dt>0토큰으로 끝난 이벤트</dt><dd id="sum-zero">-</dd></div>
+          <div><dt>모델을 부른 이벤트</dt><dd id="sum-called">-</dd></div>
+          <div><dt>쓴 토큰 합계</dt><dd id="sum-tokens">-</dd></div>
+          <div><dt>30건 전부 보냈을 때 대비</dt><dd id="sum-reduction">-</dd></div>
+        </dl>
+      </aside>
+    </div>
+
+    <section class="log">
+      <div class="evhead">
+        <span class="h">정정·거절·차단 로그</span>
+        <span class="lbl" id="bench-compact"></span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>월</th>
+            <th>결정</th>
+            <th>이벤트</th>
+            <th>바뀐 것</th>
+          </tr>
+        </thead>
+        <tbody id="log-tbody"></tbody>
+      </table>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

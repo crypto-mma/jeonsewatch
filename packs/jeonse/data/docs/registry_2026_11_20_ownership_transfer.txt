@@ -1,0 +1,11 @@
+[등기사항전부증명서-합성스냅샷]
+snapshot_id: reg_2026_11_20
+viewed_at: 2026-11-20T09:50:00+09:00
+property: 서울특별시 가상구 청파로 100, 가상아파트 101동 802호
+reference_price_krw: 450000000
+owner: 최가상
+ownership_transfers: 1
+seizures: none
+mortgages: none
+senior_claims_krw: 0
+notes: 매매로 인한 소유권 이전 (박가상 -> 최가상)

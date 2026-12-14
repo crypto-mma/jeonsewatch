@@ -1,0 +1,5 @@
+### CORRUPTED_EXPORT_TRUNCATED ###
+viewed_at: 2027-02-01T08:05:00+09:00
+owner: ???
+senior_claims_krw: NOT_A_NUMBER
+<<<BINARY_GARBAGE_UNREADABLE>>>

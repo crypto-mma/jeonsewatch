@@ -1,0 +1,68 @@
+# 2026 LangChain Personal Agent Hackathon (AI Factory #9326) Submission Draft
+competition_id: "9326"
+competition_name: "2026 LangChain Personal Agent Hackathon"
+project_name: "JeonseWatch (전세파수꾼)"
+team_name: "crypto-mma"
+author_handle: "crypto-mma"
+domain_count: 1
+domain: "Korean residential lease protection (전세·임대차 계약 감시)"
+
+quickstart:
+  live_or_offline_demo: "make demo"
+  no_key_recorded_replay: "make replay-recorded"
+  benchmark_30_cases: "make bench"
+  unit_and_e2e_tests: "make test"
+  hygiene_gate: "make lint-hygiene"
+
+deep_agents_architecture:
+  sdk: "deepagents (create_deep_agent)"
+  planning: "TodoListMiddleware() explicit write_todos traces"
+  read_tools:
+    - "ls"
+    - "read_file (offset/limit)"
+    - "grep"
+  subagents:
+    count: 1
+    names:
+      - "registry_diff_auditor"
+  deterministic_domain_tools:
+    - "increase_cap"
+    - "renewal_window"
+    - "diff_registry"
+  hitl_interrupt:
+    tool: "queue_notice"
+    allowed_decisions:
+      - "approve"
+      - "edit"
+      - "reject"
+    respond_disabled: true
+    checkpointer: "SqliteSaver (MemorySaver fallback)"
+  safety_guards:
+    - "0-token deterministic prefilter (core/prefilter.py)"
+    - "Idempotency key (event_hash + action_type) defending agents-from-scratch #67 (core/ledger.py)"
+    - "UserDecisionToken-only AGENTS.md guard defending agents-from-scratch #68 (core/memory_guard.py)"
+    - "Server-side citation & calculation verifier (core/verifier.py)"
+
+recorded_traces:
+  summary: "traces/SUMMARY.md"
+  count: 6
+  files:
+    - "traces/scene_01_action_increase_approve.jsonl"
+    - "traces/scene_02_personalization_3modes.jsonl"
+    - "traces/scene_03_silence_zero_token.jsonl"
+    - "traces/scene_04_correction_and_edit.jsonl"
+    - "traces/scene_05_reject_and_idempotency.jsonl"
+    - "traces/scene_06_trap_guard_and_hold.jsonl"
+
+scope_disclosure:
+  existing_assets:
+    - "LangChain Deep Agents SDK (deepagents), LangGraph checkpointer, FastAPI, Pretendard web font"
+  newly_built:
+    - "core/ reusable proactive agent engine (prefilter, ledger, memory_guard, verifier, Deep Agents graph, bench runner)"
+    - "packs/jeonse/ single-domain pack (3 deterministic tools, verified statute text, 3-output templates, 100% synthetic 30-event replay)"
+    - "web/ 2-screen editorial UI (Approval & Evidence Sheet, 24-Month Timeline & Silence Log)"
+
+known_limitations:
+  - "합성 등기부 텍스트 양식 1종에 맞춰 파서를 고정했으며 실제 대법원 PDF 양식 변형 전체를 다루지 않음(파싱 실패 시 추측 금지, 확인 불가 보류)."
+  - "실제 문자·등기소·보증기관 API에 자동 연동하거나 자동 발송하지 않으며 로컬 이벤트 리플레이와 사용자 복사·승인 대기열까지만 수행."
+  - "지역 조례상 별도 증액 상한이나 복합 권리 분쟁(가압류·경매)의 법률 판단을 대행하지 않으며 모든 출력에 면책 문구를 포함."

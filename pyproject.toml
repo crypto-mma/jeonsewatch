@@ -1,0 +1,41 @@
+[project]
+name = "jeonsewatch"
+version = "0.1.0"
+description = "JeonseWatch (전세파수꾼): Proactive personal lease-protection agent built on LangChain Deep Agents"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "deepagents>=0.4.0",
+    "langchain>=0.3.0",
+    "langchain-core>=0.3.0",
+    "langgraph>=0.4.0",
+    "langgraph-checkpoint-sqlite>=2.0.0",
+    "fastapi>=0.115.0",
+    "uvicorn>=0.32.0",
+    "pyyaml>=6.0.2",
+    "pydantic>=2.9.0",
+    "python-dotenv>=1.0.1",
+]
+
+[project.optional-dependencies]
+providers = [
+    "langchain-openai>=0.3.0",
+    "langchain-google-genai>=2.1.0",
+    "langchain-anthropic>=0.3.0",
+    "langchain-ollama>=0.3.0",
+]
+dev = [
+    "pytest>=8.3.0",
+    "httpx>=0.27.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["core", "packs", "web", "scripts"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

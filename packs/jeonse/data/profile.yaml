@@ -1,0 +1,15 @@
+tenant_name: 김가상
+landlord_name: 박가상
+property_address: 서울특별시 가상구 청파로 100, 가상아파트 101동 802호
+deposit_krw: 300000000
+reference_price_krw: 450000000
+lease_start: "2025-05-15"
+lease_end: "2027-05-14"
+goal: stay
+renewal_right_used: false
+senior_claim_ratio_limit: 0.70
+small_mortgage_krw_limit: 20000000
+contract_landlord_account: "가상은행 100-000-000001 (예금주: 박가상)"
+tenant_refund_account: "청파은행 200-000-000002 (예금주: 김가상)"
+preferred_channel: sms
+moving_cost_estimate_krw: 2500000
