@@ -867,7 +867,7 @@
       <div class="kpi">
         <div class="k">6장면 통과율</div>
         <div class="v">6 / 6</div>
-        <div class="s">100% · 본문 교차검증 PASS</div>
+        <div class="s">승인·보류 8건 전량 PASS (evt_06 경고 후 거절)</div>
       </div>
       <div class="kpi">
         <div class="k">총 실측 토큰 (39회 호출)</div>
@@ -955,6 +955,7 @@
     <h2>5.3 라이브 실측 검증 범위 및 관찰 사항</h2>
     <ul>
       <li><strong><code>scene_05</code> <code>#67</code> 검증 범위 투명 고지*:</strong> 라이브 Gemini(<code>evt_29</code>)는 정상적으로 <code>queue_notice</code>를 1회 호출하므로, 러너가 동일 멱등 키에 대해 <code>ledger.execute_idempotent</code> 2차 재전송 차단 시뮬레이션을 수행합니다. 단일 메시지 내 동시 멀티 도구 이중 실행 차단은 <code>pytest</code>의 <code>test_scene_05_reject_memory_update_reingest_and_double_send_67</code>에서 결정적으로 검증합니다.</li>
+      <li><strong>서버 인용·본문 교차 검증:</strong> 승인·보류 8건 전량 PASS (거절된 evt_06 1건은 로컬 발췌 범위 외 조문인 제3조 제4항 인용을 서버 검증기가 실시간 감지해 경고 표시한 뒤 사용자가 거절).</li>
       <li><strong>금지 경로 접근 0건 &amp; 무키 보존 재생:</strong> 전 6장면 트레이스에서 <code>.py</code>·<code>events_30.jsonl</code>·<code>AGENTS.md</code> 접근 0건을 자동 단언하며, <code>make replay-recorded</code>는 커밋된 <code>traces/</code>를 덮어쓰지 않고 그대로 재생합니다.</li>
     </ul>
 
