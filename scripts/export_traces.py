@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import tempfile
 from datetime import datetime, timezone
@@ -13,6 +14,7 @@ from packs.jeonse.tools import DATA_DIR
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 TRACES_DIR = ROOT_DIR / "traces"
+RUNTIME_TRACES_DIR = ROOT_DIR / ".runtime" / "traces"
 
 
 def _load_events_map() -> dict[str, dict[str, Any]]:
@@ -225,6 +227,13 @@ def export_all_traces(out_dir: Path = TRACES_DIR) -> list[dict[str, Any]]:
 
 
 if __name__ == "__main__":
-    exported = export_all_traces()
+    parser = argparse.ArgumentParser(description="Export deterministic offline traces without clobbering live traces.")
+    parser.add_argument(
+        "--out-dir",
+        default=str(RUNTIME_TRACES_DIR),
+        help="Output directory (defaults to .runtime/traces so committed live Gemini traces/ are preserved).",
+    )
+    args = parser.parse_args()
+    exported = export_all_traces(out_dir=Path(args.out_dir))
     for item in exported:
-        print(f"[TRACE] {item['id']}: {item['status']} -> {item['file']}")
+        print(f"[TRACE] {item['id']}: {item['status']} -> {args.out_dir}/{Path(item['file']).name}")

@@ -283,8 +283,10 @@ function renderSheet(sheet, animate = false) {
 function renderScreen2() {
   const tlData = state.data.timeline || [];
   const bench = state.data.benchmark || {};
-  const jw = bench.jeonsewatch || {};
-  const base = bench.baseline || {};
+  const det = bench.deterministic_30_case_benchmark || bench;
+  const jw = det.jeonsewatch || bench.jeonsewatch || {};
+  const base = det.baseline || bench.baseline || {};
+  const live = bench.live_gemini_6_scene_verification || null;
 
   // Dynamic counts
   const cntInt = tlData.filter((x) => x.category === "intervention").length;
@@ -295,16 +297,48 @@ function renderScreen2() {
   document.getElementById("cnt-sil").textContent = String(cntSil);
   document.getElementById("cnt-trap").textContent = String(cntTrap);
 
-  // Dynamic token summary (from real bench/results.json, zero hardcoded placeholders)
+  // Dynamic token summary (from deterministic_30_case_benchmark, explicitly labeled)
+  const detModeEl = document.getElementById("det-mode-label");
+  if (detModeEl) {
+    detModeEl.textContent = `${det.model_name || "DeterministicJeonseChatModel"} · 결정적 30건`;
+  }
   const zeroCnt = jw.zero_token_events ?? 0;
   const calledCnt = (jw.total_events ?? 30) - zeroCnt;
   document.getElementById("sum-zero").textContent = `${zeroCnt}`;
   document.getElementById("sum-called").textContent = `${calledCnt}`;
   document.getElementById("sum-tokens").textContent = (jw.total_tokens ?? 0).toLocaleString("ko-KR");
-  document.getElementById("sum-reduction").textContent = `-${bench.token_reduction_pct ?? 0}%`;
+  document.getElementById("sum-reduction").textContent = `-${det.token_reduction_pct ?? bench.token_reduction_pct ?? 0}%`;
 
   document.getElementById("bench-compact").textContent =
-    `개입 ${jw.interventions_caught}/${jw.interventions_total} · 침묵 오탐 ${jw.silence_false_positives}/${jw.silence_total} · 함정 차단 ${jw.traps_blocked}/${jw.traps_total} · 인용 검증 ${jw.citations_passed}/${jw.citations_checked} (Baseline 토큰 ${(base.total_tokens || 0).toLocaleString("ko-KR")})`;
+    `결정적 30건: 개입 ${jw.interventions_caught}/${jw.interventions_total} · 침묵 오탐 ${jw.silence_false_positives}/${jw.silence_total} · 함정 차단 ${jw.traps_blocked}/${jw.traps_total} · 인용 검증 ${jw.citations_passed}/${jw.citations_checked} (Baseline ${(base.total_tokens || 0).toLocaleString("ko-KR")}토큰)`;
+
+  // Real Live Gemini 6-scene verification table (separate from 30-case deterministic benchmark)
+  const liveSec = document.getElementById("live-gemini-section");
+  const liveMeta = document.getElementById("live-gemini-meta");
+  const liveTbody = document.getElementById("live-gemini-tbody");
+  if (live && liveSec && liveMeta && liveTbody) {
+    liveSec.hidden = false;
+    const secStr = (Number(live.total_latency_ms || 0) / 1000).toFixed(1);
+    liveMeta.textContent =
+      `모델 ${live.model_name} · ${live.scenes_passed}/${live.scenes_total} 통과 · 총 ${Number(live.total_tokens || 0).toLocaleString("ko-KR")}토큰 (입력 ${Number(live.total_input_tokens || 0).toLocaleString("ko-KR")} / 출력 ${Number(live.total_output_tokens || 0).toLocaleString("ko-KR")}) · 실측 지연 ${secStr}초`;
+    liveTbody.innerHTML = "";
+    (live.scenes || []).forEach((s) => {
+      const tr = document.createElement("tr");
+      const modeBadge = s.deep_agent_invoked
+        ? `Live <code>${s.model_name}</code> (${s.llm_calls}회)`
+        : `0토큰 사전차단 (0회)`;
+      const statusTxt = s.passed && s.verifier_passed ? `PASS · ${s.status}` : `FAIL · ${s.status}`;
+      tr.innerHTML = `
+        <td class="m">${s.id}</td>
+        <td>${modeBadge}</td>
+        <td class="num">${Number(s.input_tokens || 0).toLocaleString("ko-KR")}</td>
+        <td class="num">${Number(s.output_tokens || 0).toLocaleString("ko-KR")}</td>
+        <td class="num">${Number(s.latency_ms || 0).toLocaleString("ko-KR", { maximumFractionDigits: 1 })}</td>
+        <td class="c">${statusTxt}</td>
+      `;
+      liveTbody.appendChild(tr);
+    });
+  }
 
   // 24-month timeline grid from real event months
   const tl = document.getElementById("tl");

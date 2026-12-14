@@ -144,7 +144,8 @@
       </section>
 
       <aside class="sum" aria-label="토큰 요약">
-        <div class="h">토큰 요약 (실측)</div>
+        <div class="h">30건 결정적 벤치마크 (실측)</div>
+        <p class="sub-lbl" id="det-mode-label">DeterministicJeonseChatModel · 30건</p>
         <dl>
           <div><dt>0토큰으로 끝난 이벤트</dt><dd id="sum-zero">-</dd></div>
           <div><dt>모델을 부른 이벤트</dt><dd id="sum-called">-</dd></div>
@@ -153,6 +154,26 @@
         </dl>
       </aside>
     </div>
+
+    <section class="log live-box" id="live-gemini-section" hidden>
+      <div class="evhead">
+        <span class="h">실제 라이브 Gemini 6장면 검증 (실측)</span>
+        <span class="lbl" id="live-gemini-meta"></span>
+      </div>
+      <table>
+        <thead>
+          <tr>
+            <th>장면</th>
+            <th>실행 방식</th>
+            <th class="num">입력 토큰</th>
+            <th class="num">출력 토큰</th>
+            <th class="num">지연(ms)</th>
+            <th>검증 결과</th>
+          </tr>
+        </thead>
+        <tbody id="live-gemini-tbody"></tbody>
+      </table>
+    </section>
 
     <section class="log">
       <div class="evhead">

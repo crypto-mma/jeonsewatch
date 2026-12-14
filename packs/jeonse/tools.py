@@ -246,6 +246,9 @@ def _resolve_doc_path(path_str: str, base_dir: Path | None = None) -> Path:
         alt = root / cleaned[len("data/"):]
         if alt.exists():
             return alt
+    alt_docs = root / "docs" / Path(cleaned).name
+    if alt_docs.exists():
+        return alt_docs
     return candidate
 
 

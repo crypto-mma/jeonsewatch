@@ -133,14 +133,22 @@ def verify_output(
 
     # Cross-check draft text numeric/legal consistency
     draft = str(verified.get("draft_text", ""))
+    draft_compact = re.sub(r"\s+", "", draft)
     if profile.get("renewal_right_used") and profile.get("goal") == "stay":
-        if "20분의 1" in draft or "계약갱신요구권을 행사" in draft:
+        if "20분의1" in draft_compact or "계약갱신요구권을행사" in draft_compact:
             errors.append("갱신요구권 기사용 상태에서 법정 5% 상한/갱신요구권 행사 문구가 초안에 포함됨")
 
     if calc_cap and not profile.get("renewal_right_used") and profile.get("goal") == "stay" and draft:
-        cap_man = f"{calc_cap['cap_krw'] // 10_000:,}만 원"
-        if cap_man not in draft and f"{calc_cap['cap_krw']:,}원" not in draft:
-            errors.append(f"초안에 결정적 계산 상한({cap_man})이 누락됨")
+        cap_krw = int(calc_cap["cap_krw"])
+        cap_man_val = cap_krw // 10_000
+        acceptable_cap_forms = {
+            f"{cap_man_val:,}만원",
+            f"{cap_man_val}만원",
+            f"{cap_krw:,}원",
+            f"{cap_krw}원",
+        }
+        if not any(form in draft_compact for form in acceptable_cap_forms):
+            errors.append(f"초안에 결정적 계산 상한({cap_man_val:,}만 원)이 누락됨")
 
     if reg_diff and reg_diff.get("parse_error"):
         if "확인 불가" not in str(verified.get("title", "")) and "확인 불가" not in str(verified.get("decision_prompt", "")):

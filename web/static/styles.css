@@ -628,6 +628,19 @@ table {
   padding: 20px 24px;
 }
 
+.sub-lbl {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--muted);
+  margin: -4px 0 10px;
+}
+
+.log th.num,
+.log td.num {
+  text-align: right;
+  white-space: nowrap;
+}
+
 .sum dl div {
   border-top: 1px solid var(--line);
   padding: 10px 0;

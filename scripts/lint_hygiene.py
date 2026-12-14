@@ -27,11 +27,11 @@ BANNED_SUBSTRINGS = [
 SECRET_PATTERNS = [
     ("openai_key", re.compile(r"sk-(?:proj-)?[A-Za-z0-9_\-]{20,}")),
     ("anthropic_key", re.compile(r"sk-ant-[A-Za-z0-9_\-]{20,}")),
-    ("google_key", re.compile(r"AIzaSy[A-Za-z0-9_\-]{20,}")),
+    ("google_key", re.compile(r"AIza[0-9A-Za-z_\-]{20,}")),
     ("github_pat", re.compile(r"(?:ghp_|github_pat_)[A-Za-z0-9_]{20,}")),
 ]
 
-SKIP_DIRS = {".git", ".venv", "__pycache__", ".pytest_cache", "runtime_state", "dist", "build"}
+SKIP_DIRS = {".git", ".venv", "__pycache__", ".pytest_cache", "runtime_state", ".runtime", "dist", "build"}
 TEXT_SUFFIXES = {
     ".py", ".md", ".txt", ".yaml", ".yml", ".json", ".jsonl",
     ".html", ".css", ".js", ".toml", ".env", ".example", "",

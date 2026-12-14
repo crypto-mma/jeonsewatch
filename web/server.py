@@ -166,7 +166,8 @@ class WebAppState:
             self.benchmark = json.loads(DEFAULT_RESULTS_PATH.read_text(encoding="utf-8"))
 
         lease_start = str(self.engine.base_profile.get("lease_start", "2025-05-15"))
-        raw_timeline = self.benchmark.get("jeonsewatch", {}).get("per_event", [])
+        det_section = self.benchmark.get("deterministic_30_case_benchmark") or self.benchmark
+        raw_timeline = det_section.get("jeonsewatch", {}).get("per_event", [])
         self.timeline_records = [
             {**item, "month": compute_lease_month(str(item.get("timestamp", "")), lease_start)}
             for item in raw_timeline
@@ -329,7 +330,9 @@ def create_app(mode: str | None = None, use_live_llm: bool = False) -> FastAPI:
                 records = [json.loads(l) for l in p.read_text(encoding="utf-8").splitlines() if l.strip()]
                 items.append({"file": p.name, "count": len(records), "records": records})
         summary_md = (TRACES_DIR / "SUMMARY.md").read_text(encoding="utf-8") if (TRACES_DIR / "SUMMARY.md").exists() else ""
-        return {"summary_md": summary_md, "scenes": items}
+        live_summary_path = TRACES_DIR / "live_gemini_summary.json"
+        live_summary = json.loads(live_summary_path.read_text(encoding="utf-8")) if live_summary_path.exists() else None
+        return {"summary_md": summary_md, "live_summary": live_summary, "scenes": items}
 
     @app.post("/api/reset")
     def reset_runtime() -> dict[str, Any]:

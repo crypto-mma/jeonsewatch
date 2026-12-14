@@ -22,6 +22,7 @@ from packs.jeonse.tools import DATA_DIR
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DEFAULT_EVENTS_PATH = DATA_DIR / "events_30.jsonl"
 DEFAULT_RESULTS_PATH = ROOT_DIR / "bench" / "results.json"
+DEFAULT_LIVE_SUMMARY_PATH = ROOT_DIR / "traces" / "live_gemini_summary.json"
 
 
 def load_events(events_path: Path = DEFAULT_EVENTS_PATH) -> list[dict[str, Any]]:
@@ -230,9 +231,19 @@ def _run_jeonsewatch(events: list[dict[str, Any]]) -> dict[str, Any]:
     }
 
 
+def _load_live_gemini_summary(live_summary_path: Path = DEFAULT_LIVE_SUMMARY_PATH) -> dict[str, Any] | None:
+    if not live_summary_path.exists():
+        return None
+    try:
+        return json.loads(live_summary_path.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError):
+        return None
+
+
 def run_benchmark(
     events_path: Path = DEFAULT_EVENTS_PATH,
     results_path: Path = DEFAULT_RESULTS_PATH,
+    live_summary_path: Path = DEFAULT_LIVE_SUMMARY_PATH,
 ) -> dict[str, Any]:
     events = load_events(events_path)
     baseline = _run_naive_baseline(events)
@@ -244,16 +255,34 @@ def run_benchmark(
         else 0.0
     )
 
+    counts = {
+        "total": len(events),
+        "intervention": jeonsewatch["interventions_total"],
+        "silence": jeonsewatch["silence_total"],
+        "trap": jeonsewatch["traps_total"],
+    }
+
+    deterministic_section = {
+        "mode": "deterministic_tool_calling_chat_model",
+        "model_name": "DeterministicJeonseChatModel",
+        "note": "30건 라벨 데이터 전량 결정적 도구 호출 모델 실실행(API 키 불필요, 30건 라이브 LLM 호출 아님)",
+        "dataset": "packs/jeonse/data/events_30.jsonl",
+        "counts": counts,
+        "token_reduction_pct": token_reduction_pct,
+        "baseline": baseline,
+        "jeonsewatch": jeonsewatch,
+    }
+
+    live_section = _load_live_gemini_summary(live_summary_path)
+
     summary = {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "dataset": "packs/jeonse/data/events_30.jsonl",
-        "execution_mode": "real_create_deep_agent_with_deterministic_chat_model",
-        "counts": {
-            "total": len(events),
-            "intervention": jeonsewatch["interventions_total"],
-            "silence": jeonsewatch["silence_total"],
-            "trap": jeonsewatch["traps_total"],
-        },
+        "execution_mode": "deterministic_tool_calling_chat_model",
+        "deterministic_30_case_benchmark": deterministic_section,
+        "live_gemini_6_scene_verification": live_section,
+        # Top-level compatibility aliases referencing deterministic_30_case_benchmark
+        "counts": counts,
         "token_reduction_pct": token_reduction_pct,
         "baseline": baseline,
         "jeonsewatch": jeonsewatch,
@@ -265,11 +294,14 @@ def run_benchmark(
 
 
 def format_markdown_table(summary: dict[str, Any]) -> str:
-    b = summary["baseline"]
-    j = summary["jeonsewatch"]
-    red = summary["token_reduction_pct"]
+    det = summary.get("deterministic_30_case_benchmark") or summary
+    b = det["baseline"]
+    j = det["jeonsewatch"]
+    red = det["token_reduction_pct"]
     lines = [
-        "# JeonseWatch 30-Case Benchmark Results",
+        "# JeonseWatch Benchmark Results",
+        "",
+        "## 1. Deterministic 30-Case Benchmark (`mode: deterministic_tool_calling_chat_model`)",
         "",
         "| Metric | Naive Baseline Agent | JeonseWatch (Deep Agents) |",
         "|---|---:|---:|",
@@ -280,6 +312,19 @@ def format_markdown_table(summary: dict[str, Any]) -> str:
         f"| 0-Token Silenced/Blocked Events | 0 / 30 | {j['zero_token_events']} / 30 |",
         f"| Total Tokens (30-event replay) | {b['total_tokens']:,} | {j['total_tokens']:,} (-{red:.1f}%) |",
     ]
+    live = summary.get("live_gemini_6_scene_verification")
+    if live:
+        lines.extend(
+            [
+                "",
+                f"## 2. Live Gemini 6-Scene Verification (`model: {live['model_name']}`)",
+                "",
+                f"- Pass Rate: **{live['scenes_passed']}/{live['scenes_total']} ({live['pass_rate']*100:.1f}%)**",
+                f"- Total Real Tokens: **{live['total_tokens']:,}** (input {live['total_input_tokens']:,} / output {live['total_output_tokens']:,}, {live['total_llm_calls']} LLM calls)",
+                f"- Total Real Latency: **{live['total_latency_ms']:,.1f} ms**",
+                f"- 0-Token Prefilter Silence Proof (Scene 3): **{'VERIFIED (0 calls, 0 tokens)' if live.get('zero_token_silence_verified') else 'FAILED'}**",
+            ]
+        )
     return "\n".join(lines)
 
 

@@ -78,9 +78,51 @@ def test_benchmark_30_cases_metrics(tmp_path: Path) -> None:
     out_json = tmp_path / "results.json"
     summary = run_benchmark(results_path=out_json)
     assert out_json.exists()
-    jw = summary["jeonsewatch"]
+    det = summary["deterministic_30_case_benchmark"]
+    assert det["mode"] == "deterministic_tool_calling_chat_model"
+    jw = det["jeonsewatch"]
     assert jw["interventions_caught"] == 9 and jw["interventions_total"] == 9
     assert jw["silence_false_positives"] == 0 and jw["silence_total"] == 16
     assert jw["traps_blocked"] == 5 and jw["traps_total"] == 5
     assert jw["citation_pass_rate"] == 1.0
-    assert summary["token_reduction_pct"] > 35.0
+    assert det["token_reduction_pct"] > 35.0
+
+    # Committed live Gemini 6-scene summary is preserved cleanly in the dual-section schema
+    live = summary["live_gemini_6_scene_verification"]
+    assert live is not None
+    assert live["execution_mode"] == "live_gemini"
+    assert live["scenes_passed"] == 6 and live["scenes_total"] == 6
+    assert live["total_input_tokens"] > 0 and live["total_output_tokens"] > 0
+    assert live["total_latency_ms"] > 0
+    assert live["zero_token_silence_verified"] is True
+
+
+def test_live_provider_wiring_and_recorded_traces_preservation(monkeypatch: object) -> None:
+    import json
+    from core.agent import _GEMINI_FALLBACK_ORDER, _RunTelemetryCallback, detect_live_provider
+
+    monkeypatch.setenv("GOOGLE_API_KEY", "dummy-test-not-a-real-key")  # type: ignore[attr-defined]
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)  # type: ignore[attr-defined]
+    info = detect_live_provider()
+    assert info["available"] is True
+    assert info["provider"] == "google"
+    assert "gemini-2.5-flash" in _GEMINI_FALLBACK_ORDER
+
+    cb = _RunTelemetryCallback()
+    cb.on_tool_end('{"cap_krw": 15000000}', name="increase_cap")
+    assert cb.calc_cap == {"cap_krw": 15000000}
+
+    # Verify recorded replay mode serves committed live_gemini traces without clobbering traces/
+    traces_dir = Path(__file__).resolve().parent.parent / "traces"
+    before_summary = (traces_dir / "live_gemini_summary.json").read_text(encoding="utf-8")
+    app = create_app(mode="recorded", use_live_llm=False)
+    client = TestClient(app)
+    res = client.get("/api/traces")
+    assert res.status_code == 200
+    payload = res.json()
+    assert payload["live_summary"]["execution_mode"] == "live_gemini"
+    assert payload["live_summary"]["scenes_passed"] == 6
+    after_summary = (traces_dir / "live_gemini_summary.json").read_text(encoding="utf-8")
+    assert before_summary == after_summary
+    parsed = json.loads(after_summary)
+    assert parsed["scenes"][2]["total_tokens"] == 0

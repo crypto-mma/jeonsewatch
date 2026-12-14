@@ -37,9 +37,11 @@ make replay-recorded # 6개 실행 트레이스 생성 + 녹화 재생 서버 �
 | 5. 서버 검증 | `core/verifier.py` | 인용한 계약서 줄 번호, `packs/jeonse/law/housing_lease_act.md` 법령 조문, 계산 숫자를 서버 측에서 결정적으로 재검증하고 근거 없는 주장을 제거 |
 | 6. 승인·멱등·메모리 보호 | `interrupt_on(queue_notice)` + `SqliteSaver` + `core/ledger.py` + `core/memory_guard.py` | 외부 발송 대기열 등록 도구(`queue_notice`)에만 `approve`/`edit`/`reject` 승인 관문 적용(`respond` 미사용). `event_hash + action_type` 멱등 키로 이중 발송(`#67`) 차단. `AGENTS.md`는 사용자 결정 토큰(`UserDecisionToken`)으로만 수정(`#68` 방어) |
 
-## 30건 벤치마크 실측 (`make bench`)
+## 30건 결정적 벤치마크 + 실제 라이브 Gemini 6장면 실측 (`make bench`)
 
-30건 라벨 데이터(`packs/jeonse/data/events_30.jsonl`: 개입 9 / 침묵 16 / 함정 5) 기준 Naive Baseline Agent 대비 실측 결과(`bench/results.json`):
+`bench/results.json`은 무키 30건 결정적 벤치마크(`deterministic_30_case_benchmark`, `mode: deterministic_tool_calling_chat_model`)와 실제 라이브 Gemini 6장면 검증(`live_gemini_6_scene_verification`, `traces/live_gemini_summary.json`)을 별도 섹션으로 분리 보고합니다.
+
+### 1) 30건 결정적 벤치마크 (`DeterministicJeonseChatModel`, 개입 9 / 침묵 16 / 함정 5)
 
 | 지표 | Naive Baseline Agent | JeonseWatch (Deep Agents) |
 |---|---:|---:|
@@ -48,11 +50,20 @@ make replay-recorded # 6개 실행 트레이스 생성 + 녹화 재생 서버 �
 | Trap Block Rate (함정 5건) | 0/5 (0.0%) | **5/5 (100.0%)** |
 | Citation Pass Rate (근거 검증) | 6/9 (66.7%) | **11/11 (100.0%)** |
 | 0-Token Silenced/Blocked Events | 0 / 30 | **19 / 30** |
-| Total Tokens (30건 리플레이) | 66,000 | **38,890 (-41.1%)** |
+| Total Tokens (30건 리플레이 · 서브에이전트 포함) | 66,000 | **42,650 (-35.4%)** |
 
-## 핵심 실행 트레이스 (6 Scenes)
+### 2) 실제 라이브 Gemini 6장면 실측 (`langchain-google-genai`, `gemini-3.8-flash`)
 
-`traces/SUMMARY.md` 및 개별 JSONL 파일에 `create_deep_agent` 실실행 기록 6건을 보관합니다.
+- 통과율: **6/6 (100.0%)**, 서버 인용·계산 검증 전량 PASS
+- 총 실측 토큰: **1,171,230** (입력 1,123,973 / 출력 47,257, 총 105회 LLM 호출 · 서브에이전트 포함)
+- 총 실측 지연시간: **456,612.1 ms** (장면 3 침묵 4건: **0 LLM 호출 · 0토큰 · 0.7 ms** 입증)
+- 무키 재현: `make replay-recorded`는 커밋된 이 라이브 Gemini 트레이스(`traces/`)를 덮어쓰지 않고 그대로 재생합니다.
+
+## 공식 산출물 및 핵심 실행 트레이스 (6 Scenes)
+
+- 공식 출품 보고서(9쪽 A4): `docs/SUBMISSION_REPORT_10P.md`, `docs/submission-report-10p.html`
+- 대표 썸네일(1280x720): `docs/thumbnail-1280x720.png`
+- 라이브 Gemini 트레이스 집계: `traces/live_gemini_summary.json`, `traces/SUMMARY.md` 및 개별 JSONL 6건:
 
 1. `traces/scene_01_action_increase_approve.jsonl`: 5% 초과 인상 요구(`stay`, 미사용) -> 계획 + 파일 읽기 + 계산 + 검증 + 승인
 2. `traces/scene_02_personalization_3modes.jsonl`: 동일 이벤트 개인화 3모드 전환(`stay` 미사용 / `move_out` / `stay` 1회 사용)
@@ -77,9 +88,10 @@ packs/jeonse/         # 단일 도메인 팩 (전세·임대차)
   law/                # 국가법령정보센터 대조 주택임대차보호법 핵심 조문
   data/               # 100% 합성 계약서, 등기 스냅샷 8종, 증권, profile.yaml, AGENTS.md, events_30.jsonl
 web/                  # 2화면 로컬 웹 UI (승인·근거 시트 / 24개월 타임라인·침묵 로그)
-traces/               # 6개 핵심 실행 트레이스 JSONL + SUMMARY.md
-bench/                # results.json 실측 벤치마크 산출물
-scripts/              # export_traces.py, lint_hygiene.py
+traces/               # 6개 실제 라이브 Gemini 실행 트레이스 JSONL + live_gemini_summary.json + SUMMARY.md
+bench/                # results.json 이중 섹션 벤치마크 + 라이브 6장면 실측 산출물
+docs/                 # 공식 출품 보고서(SUBMISSION_REPORT_10P.md / submission-report-10p.html) + thumbnail-1280x720.png
+scripts/              # run_live_gemini_scenes.py, export_traces.py, lint_hygiene.py
 tests/                # pytest 단위·통합·엔드투엔드 테스트
 ```
 
