@@ -2,7 +2,9 @@
 <html lang="ko">
 <head>
   <meta charset="utf-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#F3F4F2" />
+  <meta name="description" content="전세파수꾼(JeonseWatch) - 평온한 23개월은 0토큰으로 침묵하고, 손해 보는 하루에만 근거 검증된 대응 초안을 준비하는 전세 계약 감시 에이전트" />
   <title>전세파수꾼 (JeonseWatch)</title>
   <link rel="icon" href="data:," />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
@@ -90,19 +92,19 @@
             <input type="number" id="edit-amount" step="1000000" min="0" value="15000000" />
           </div>
           <p class="brick edit-warn" id="edit-warn" hidden>법정 5% 상한(15,000,000원)을 넘습니다. 사람 결정으로 진행할 수 있습니다.</p>
-          <textarea id="edit-textarea" rows="5"></textarea>
+          <textarea id="edit-textarea" rows="3"></textarea>
           <div class="edit-actions">
-            <button type="button" class="b ed" id="confirm-edit-btn">수정 반영 승인<small>edit</small></button>
+            <button type="button" class="b ed" id="confirm-edit-btn">수정 반영 승인</button>
             <button type="button" class="b rj" id="cancel-edit-btn">취소</button>
           </div>
         </div>
 
         <!-- Inline reject reason revealed when user clicks 거절 reject -->
         <div class="inline-reject" id="reject-box" hidden>
-          <label for="reject-reason" class="lbl">거절 사유 (선택, AGENTS.md 기록)</label>
+          <label for="reject-reason" class="lbl">거절 사유 (선택 · 거절 규칙으로 기록)</label>
           <input type="text" id="reject-reason" placeholder="예: 직접 통화 후 결정, 이 유형은 알리지 마" />
           <div class="edit-actions">
-            <button type="button" class="b ed" id="confirm-reject-btn">거절 확정<small>reject</small></button>
+            <button type="button" class="b ed" id="confirm-reject-btn">거절 확정</button>
             <button type="button" class="b rj" id="cancel-reject-btn">취소</button>
           </div>
         </div>
@@ -116,9 +118,9 @@
       </div>
 
       <div class="bar" id="decision-bar">
-        <button type="button" class="b ap" id="btn-approve">승인<small>approve</small></button>
-        <button type="button" class="b ed" id="btn-edit">금액 수정<small>edit</small></button>
-        <button type="button" class="b rj" id="btn-reject">거절<small>reject</small></button>
+        <button type="button" class="b ap" id="btn-approve">승인</button>
+        <button type="button" class="b ed" id="btn-edit">금액 수정</button>
+        <button type="button" class="b rj" id="btn-reject">거절</button>
       </div>
       <div class="status-line" id="decision-status" hidden></div>
       <p class="disc" id="disc-text">본 초안은 법률 자문이 아니며 사용자 승인 전 외부로 발송되지 않습니다. 가압류·복합 권리 분쟁 시 전문가 확인을 권고합니다.</p>
@@ -149,8 +151,8 @@
         <div class="sel" id="sel"></div>
       </section>
 
-      <aside class="sum" aria-label="30건 Ablation 요약">
-        <div class="h">30건 Ablation 벤치마크</div>
+      <aside class="sum" aria-label="30건 가드 비교 요약">
+        <div class="h">30건 가드 비교 벤치마크</div>
         <p class="sub-lbl" id="det-mode-label">동일 엔진 가드 OFF vs ON · 30건</p>
         <dl>
           <div><dt>0호출 차단 이벤트</dt><dd id="sum-zero">-</dd></div>

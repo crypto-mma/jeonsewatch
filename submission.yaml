@@ -4,6 +4,8 @@ competition_name: "2026 LangChain Personal Agent Hackathon"
 project_name: "JeonseWatch (전세파수꾼)"
 team_name: "crypto-mma"
 author_handle: "crypto-mma"
+repo_url: "https://github.com/crypto-mma/jeonsewatch"
+live_web_url: "https://crypto-mma.github.io/jeonsewatch/"
 domain_count: 1
 domain: "Korean residential lease protection (전세·임대차 계약 감시)"
 

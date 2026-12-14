@@ -4,13 +4,16 @@
 
 2026 LangChain Personal Agent Hackathon (AI Factory `#9326`) 출품용 단일 도메인 구현(`core/` 공용 엔진 + `packs/jeonse/` 전세 도메인 팩)입니다. 모든 인물, 주소, 계약서, 등기부 스냅샷, 보증증권, 계좌 번호는 100% 합성 데이터입니다.
 
+- **라이브 웹·모바일 서비스 (설치·인증 불필요)**: [https://crypto-mma.github.io/jeonsewatch/](https://crypto-mma.github.io/jeonsewatch/)
+- **소스 저장소**: [https://github.com/crypto-mma/jeonsewatch](https://github.com/crypto-mma/jeonsewatch)
+
 ## Quickstart (1분 재현)
 
 사전 요구: Python 3.11+, [`uv`](https://docs.astral.sh/uv/)
 
 ```bash
 uv sync --extra dev
-make test            # 단위·통합·Deep Agents 6장면·FS 격리·웹 API 테스트 (25/25 PASS)
+make test            # 단위·통합·Deep Agents 6장면·FS 격리·웹 API·정적 번들 테스트 (26/26 PASS)
 make bench           # 30건 Ablation 벤치마크(가드 OFF vs ON) 실행 -> bench/results.json
 make demo            # 2화면 로컬 웹 UI 실행 (http://127.0.0.1:8765)
 ```
@@ -91,8 +94,8 @@ web/                  # 2화면 로컬 웹 UI (승인·근거 시트 / 24개월 
 traces/               # 6개 실제 라이브 Gemini 실행 트레이스 JSONL + live_gemini_summary.json + SUMMARY.md
 bench/                # results.json 이중 섹션 Ablation 벤치마크 + 라이브 6장면 실측 산출물
 docs/                 # 공식 출품 보고서(SUBMISSION_REPORT_10P.md / submission-report-10p.html) + thumbnail-1280x720.png
-scripts/              # run_live_gemini_scenes.py, export_traces.py, lint_hygiene.py
-tests/                # pytest 단위·통합·FS 격리·엔드투엔드 테스트 (25/25)
+scripts/              # run_live_gemini_scenes.py, export_traces.py, build_pages.py, lint_hygiene.py
+tests/                # pytest 단위·통합·FS 격리·엔드투엔드 테스트 (26/26)
 ```
 
 ## 기존 자산 대비 신규 구현 범위

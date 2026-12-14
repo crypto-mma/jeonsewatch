@@ -11,6 +11,7 @@ __pycache__/
 *.sqlite-wal
 .DS_Store
 dist/
+dist_pages/
 build/
 *.egg-info/
 runtime_state/

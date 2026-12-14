@@ -69,7 +69,188 @@ const SCENE_LABEL_KO = {
   scene_06: "장면 6 · 함정 및 보류",
 };
 
+function cloneJson(obj) {
+  return obj == null ? obj : JSON.parse(JSON.stringify(obj));
+}
+
+function makeStaticRuntime() {
+  const bundle = window.__JEONSEWATCH_STATIC_DATA__;
+  if (!bundle) return null;
+  const initState = cloneJson(bundle.initial_state);
+  const rejectedSet = new Set(initState.rejected_event_types || []);
+  const executedKeys = new Set();
+  const sheetsByThread = {};
+  let threadSeq = 1;
+
+  function registerSheet(sheet) {
+    if (!sheet) return sheet;
+    const copy = cloneJson(sheet);
+    if (copy.status === "awaiting_approval") {
+      copy.thread_id = `static_th_${threadSeq++}_${copy.event_id || "evt"}`;
+      sheetsByThread[copy.thread_id] = copy;
+    }
+    return copy;
+  }
+
+  initState.active_sheet = registerSheet(initState.active_sheet);
+
+  return {
+    state: initState,
+    personalizeSheets: bundle.personalize_sheets || {},
+    eventSheets: bundle.event_sheets || {},
+    rejectedSet,
+    executedKeys,
+    sheetsByThread,
+    registerSheet,
+  };
+}
+
+let STATIC_RT = null;
+
+async function staticApi(url, options = {}) {
+  if (!STATIC_RT) {
+    STATIC_RT = makeStaticRuntime();
+  }
+  const rt = STATIC_RT;
+  const method = (options.method || "GET").toUpperCase();
+  const body = options.body ? JSON.parse(options.body) : {};
+
+  if (url === "/api/state" && method === "GET") {
+    return cloneJson({
+      ...rt.state,
+      rejected_event_types: Array.from(rt.rejectedSet).sort(),
+    });
+  }
+
+  if (url === "/api/personalize" && method === "POST") {
+    const mode = body.mode || "stay_unused";
+    const base = rt.personalizeSheets[mode] || rt.state.active_sheet;
+    const sheet = rt.registerSheet(base);
+    rt.state.active_sheet = sheet;
+    return cloneJson({ mode, sheet, agents_md: rt.state.agents_md });
+  }
+
+  const runMatch = url.match(/^\/api\/event\/([^/]+)\/run$/);
+  if (runMatch && method === "POST") {
+    const evId = decodeURIComponent(runMatch[1]);
+    const base = rt.eventSheets[evId] || rt.state.active_sheet;
+    let sheet = cloneJson(base);
+    if (sheet && rt.rejectedSet.has(sheet.event_type) && sheet.status === "awaiting_approval") {
+      sheet = {
+        ...sheet,
+        status: "silence",
+        reason: "user_rejected_event_type",
+        thread_id: null,
+        verifier: null,
+        tool_calls: [],
+        output: {
+          ...(sheet.output || {}),
+          title: "사용자 거절 규칙으로 0토큰 침묵 처리",
+          draft_text: "이전에 거절하여 기록한 유형이므로 추가 알림이나 초안을 만들지 않고 침묵했습니다.",
+          todo_one_liner: "별도 조치가 필요하지 않습니다.",
+        },
+      };
+    } else {
+      sheet = rt.registerSheet(sheet);
+    }
+    rt.state.active_sheet = sheet;
+    return cloneJson({ sheet, agents_md: rt.state.agents_md });
+  }
+
+  const decMatch = url.match(/^\/api\/interrupt\/([^/]+)\/decide$/);
+  if (decMatch && method === "POST") {
+    const tid = decodeURIComponent(decMatch[1]);
+    const target = rt.sheetsByThread[tid] || rt.state.active_sheet;
+    if (!target) throw new Error("HTTP 404");
+    const decision = body.decision;
+    const ev = (rt.state.events || []).find((e) => e.id === target.event_id) || {};
+    const tlItem = (rt.state.timeline || []).find((x) => x.id === target.event_id) || {};
+    const month = tlItem.month || 20;
+    const idemKey = `jw_${target.event_id || "evt"}_${decision === "edit" ? "edit" : "notice"}`;
+
+    if (decision === "approve") {
+      const already = rt.executedKeys.has(idemKey);
+      rt.executedKeys.add(idemKey);
+      target.status = "approved_executed";
+      target.hitl_decision = {
+        decision: "approve",
+        executed_count: already ? 0 : 1,
+        skipped_duplicates: already ? 1 : 0,
+        idempotency_key: idemKey,
+      };
+      rt.state.control_log.unshift({
+        month,
+        event_id: target.event_id,
+        decision: "승인",
+        is_brick: false,
+        event: target.title || ev.title || "통지문 초안",
+        changed: "발송 대기열 1건 등록 (1회 실행 멱등 잠금)",
+      });
+    } else if (decision === "edit") {
+      const already = rt.executedKeys.has(idemKey);
+      rt.executedKeys.add(idemKey);
+      target.status = "approved_executed";
+      if (body.edited_draft_text) {
+        target.output = { ...(target.output || {}), draft_text: body.edited_draft_text };
+      }
+      target.hitl_decision = {
+        decision: "edit",
+        executed_count: already ? 0 : 1,
+        skipped_duplicates: already ? 1 : 0,
+        idempotency_key: idemKey,
+      };
+      const amtNote =
+        body.edited_amount_krw != null
+          ? `제안 증액 금액을 ${Number(body.edited_amount_krw).toLocaleString("ko-KR")}원으로 수정 후 승인`
+          : "사용자가 초안 문구를 수정한 뒤 승인";
+      rt.state.control_log.unshift({
+        month,
+        event_id: target.event_id,
+        decision: "수정",
+        is_brick: false,
+        event: target.title || ev.title || "통지문 초안",
+        changed: amtNote,
+      });
+    } else if (decision === "reject") {
+      const reason = body.reject_reason || "사용자 거절";
+      target.status = "rejected";
+      if (body.record_memory_rule !== false && target.event_type) {
+        rt.rejectedSet.add(target.event_type);
+        rt.state.agents_md = `${rt.state.agents_md || ""}\n- [거절 규칙] ${target.event_type}: ${reason}`;
+      }
+      target.hitl_decision = {
+        decision: "reject",
+        executed_count: 0,
+        skipped_duplicates: 0,
+        idempotency_key: idemKey,
+        memory_rule_written: reason,
+      };
+      rt.state.control_log.unshift({
+        month,
+        event_id: target.event_id,
+        decision: "거절",
+        is_brick: false,
+        event: target.title || ev.title || "알림",
+        changed: `거절 규칙 기록 및 재실행 잠금 (${reason})`,
+      });
+    }
+
+    rt.state.active_sheet = target;
+    return cloneJson({
+      sheet: target,
+      agents_md: rt.state.agents_md,
+      rejected_event_types: Array.from(rt.rejectedSet).sort(),
+      control_log: rt.state.control_log,
+    });
+  }
+
+  throw new Error(`Unsupported static API call: ${method} ${url}`);
+}
+
 async function api(url, options = {}) {
+  if (window.__JEONSEWATCH_STATIC_DATA__) {
+    return staticApi(url, options);
+  }
   const res = await fetch(url, {
     headers: { "Content-Type": "application/json" },
     ...options,
@@ -160,28 +341,32 @@ function buildStepRows(sheet) {
 
   if (names.includes("write_todos")) {
     const todoCount = (sheet.todos || []).length || 3;
-    rows.push([idx++, `계획 ${todoCount}단계 세우기`, "write_todos", "완료"]);
+    rows.push([idx++, `대응 계획 ${todoCount}단계 수립`, "할 일 계획", "완료"]);
   }
   if (names.includes("read_file") || names.includes("ls")) {
     const readCall = calls.find((c) => c.name === "read_file");
     const fp = readCall?.args?.file_path || "/data/docs/contract.md";
-    const lineRef = fp.includes("contract.md") ? "docs/contract.md:13" : fp.replace(/^\/data\//, "");
-    rows.push([idx++, "계약서·원문 해당 줄 읽기", `read_file ${lineRef}`, "완료"]);
+    const docLabel = fp.includes("contract.md")
+      ? "계약서 원문 (L13)"
+      : fp.includes("guarantee_policy.md")
+      ? "보증보험 증권"
+      : fp.replace(/^\/data\//, "");
+    rows.push([idx++, "계약서·원문 해당 줄 확인", docLabel, "완료"]);
   }
   if (names.includes("task")) {
     rows.push([idx++, "등기 스냅샷 격리 비교", "등기 전담 서브에이전트", "완료"]);
   }
   if (names.includes("renewal_window")) {
-    rows.push([idx++, "통지 가능 기간 확인", "renewal_window", "완료"]);
+    rows.push([idx++, "통지 가능 기간 확인", "법정 기한 계산", "완료"]);
   }
   if (names.includes("increase_cap")) {
-    rows.push([idx++, "증액 상한 계산", "increase_cap", "완료"]);
+    rows.push([idx++, "증액 상한 계산", "법정 5% 상한 계산", "완료"]);
   }
   if (sheet.verifier) {
     const okTxt = sheet.verifier.passed
       ? `${sheet.verifier.valid_citations}/${sheet.verifier.checked_citations}건 일치`
       : "확인 불가";
-    rows.push([idx++, "조문·근거 서버 검증", `verifier ${okTxt}`, sheet.verifier.passed ? "완료" : "보류"]);
+    rows.push([idx++, "조문·근거 서버 검증", `서버 검증 ${okTxt}`, sheet.verifier.passed ? "완료" : "보류"]);
   }
   if (names.includes("queue_notice")) {
     const qState =
@@ -190,12 +375,23 @@ function buildStepRows(sheet) {
         : sheet.status === "rejected"
         ? "거절"
         : "완료";
-    rows.push([idx++, "발송 대기, 승인 필요", "queue_notice", qState]);
+    rows.push([idx++, "발송 대기, 승인 필요", "승인 대기열", qState]);
   }
   if (!rows.length) {
     rows.push([1, "0호출 사전 차단 판정", reasonToKo(sheet.reason), "완료"]);
   }
   return rows;
+}
+
+function formatEvidenceSourceLabel(src, ref) {
+  if (src === "docs/contract.md") return `계약서 (${ref})`;
+  if (src === "docs/guarantee_policy.md") return `보증증권 (${ref})`;
+  if (src.startsWith("docs/")) return `${src.replace(/^docs\//, "")} (${ref})`;
+  if (src.includes("housing_lease_act.md")) return ref;
+  if (ref === "increase_cap") return "법정 5% 계산";
+  if (ref === "renewal_window") return "통지 기한 계산";
+  if (ref === "diff_registry") return "등기 변동 비교";
+  return ref || src;
 }
 
 function buildEvidenceTableRows(sheet) {
@@ -207,11 +403,7 @@ function buildEvidenceTableRows(sheet) {
     const src = String(row.source || "");
     const ref = String(row.ref || "");
     const fact = String(row.fact || "");
-    const sourceHtml = src.startsWith("docs/")
-      ? `<code>${src}:${ref}</code>`
-      : src.includes("housing_lease_act.md")
-      ? ref
-      : `<code>${ref}</code>`;
+    const sourceHtml = formatEvidenceSourceLabel(src, ref);
     const verifyLabel = !verOk
       ? "확인 불가"
       : src.startsWith("docs/")
@@ -254,7 +446,7 @@ function renderSheet(sheet, animate = false) {
   stepsTbody.innerHTML = "";
   stepRows.forEach(([num, label, toolCode, st]) => {
     const tr = document.createElement("tr");
-    tr.innerHTML = `<td>${num}</td><td>${label}</td><td><code>${toolCode}</code></td><td class="done">${st}</td>`;
+    tr.innerHTML = `<td>${num}</td><td>${label}</td><td><span class="step-meta">${toolCode}</span></td><td class="done">${st}</td>`;
     stepsTbody.appendChild(tr);
   });
 
@@ -336,11 +528,11 @@ function renderSheet(sheet, animate = false) {
     const d = sheet.hitl_decision;
     statusLine.hidden = false;
     if (d.decision === "approve") {
-      statusLine.textContent = `승인함 · 발송 대기 ${d.executed_count}건 (중복 차단 ${d.skipped_duplicates}건, 멱등 키 ${d.idempotency_key})`;
+      statusLine.textContent = `승인 완료 · 발송 대기 ${d.executed_count}건 등록 (중복 차단 ${d.skipped_duplicates}건 · 1회 실행 잠금)`;
     } else if (d.decision === "edit") {
-      statusLine.textContent = `수정 반영 승인함 · 발송 대기 ${d.executed_count}건 (멱등 키 ${d.idempotency_key})`;
+      statusLine.textContent = `수정 반영 승인 완료 · 발송 대기 ${d.executed_count}건 등록 (1회 실행 잠금)`;
     } else {
-      statusLine.textContent = `거절함 · 재실행 잠금 완료${d.memory_rule_written ? " · AGENTS.md 기록됨" : ""}`;
+      statusLine.textContent = `거절 완료 · 재실행 잠금 완료${d.memory_rule_written ? " · 거절 메모리 규칙 기록됨" : ""}`;
     }
   } else if (sheet.status === "silence") {
     statusLine.hidden = false;
@@ -373,7 +565,7 @@ function renderScreen2() {
   // Real ablation benchmark summary (NO synthetic token counts)
   const detModeEl = document.getElementById("det-mode-label");
   if (detModeEl) {
-    detModeEl.textContent = "동일 엔진 Ablation (가드 OFF 30호출 vs ON 11호출)";
+    detModeEl.textContent = "동일 엔진 가드 비교 (OFF 30호출 vs ON 11호출)";
   }
   const zeroCnt = jw.zero_llm_call_events ?? 19;
   const calledCnt = jw.deep_agent_invocations ?? 11;
@@ -389,7 +581,7 @@ function renderScreen2() {
   }
 
   document.getElementById("bench-compact").textContent =
-    `30건 Ablation: 개입 ${jw.interventions_caught}/${jw.interventions_total} (대조군 ${abl.interventions_caught}/${abl.interventions_total}) · 침묵 오탐 ${jw.silence_false_positives}/${jw.silence_total} (대조군 ${abl.silence_false_positives}/${abl.silence_total}) · 함정 차단 ${jw.traps_blocked}/${jw.traps_total} (대조군 ${abl.traps_blocked}/${abl.traps_total}) · LLM 호출 ${calledCnt}/${totalCnt} (-${reductionPct}%)`;
+    `30건 가드 비교: 개입 ${jw.interventions_caught}/${jw.interventions_total} (대조군 ${abl.interventions_caught}/${abl.interventions_total}) · 침묵 오탐 ${jw.silence_false_positives}/${jw.silence_total} (대조군 ${abl.silence_false_positives}/${abl.silence_total}) · 함정 차단 ${jw.traps_blocked}/${jw.traps_total} (대조군 ${abl.traps_blocked}/${abl.traps_total}) · LLM 호출 ${calledCnt}/${totalCnt} (-${reductionPct}%)`;
 
   // Real Live Gemini 6-scene verification table (ONLY place real measured tokens are shown)
   const liveSec = document.getElementById("live-gemini-section");
@@ -405,10 +597,10 @@ function renderScreen2() {
       const tr = document.createElement("tr");
       const sceneLabel = SCENE_LABEL_KO[s.id] || s.id;
       const modeBadge = s.deep_agent_invoked
-        ? `Live <code>${s.model_name}</code> (${s.llm_calls}회)`
+        ? `라이브 ${s.model_name} (${s.llm_calls}회)`
         : "0토큰 사전차단 (0회)";
       const statusKo = LIVE_STATUS_KO[s.status] || s.status;
-      const statusTxt = s.passed && s.verifier_passed ? `PASS · ${statusKo}` : `FAIL · ${statusKo}`;
+      const statusTxt = s.passed && s.verifier_passed ? `통과 · ${statusKo}` : `실패 · ${statusKo}`;
       tr.innerHTML = `
         <td class="m" data-label="장면">${sceneLabel}</td>
         <td class="live-mode" data-label="실행 방식"><span>${modeBadge}</span></td>

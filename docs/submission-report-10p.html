@@ -433,7 +433,7 @@
         </tr>
         <tr>
           <td><strong>재현 방법</strong></td>
-          <td>API 키 없이 커밋된 라이브 트레이스 보존 재생: <code>make replay-recorded</code><br/>전체 테스트·Ablation 벤치·로컬 2화면 UI 실행: <code>make test &amp;&amp; make bench &amp;&amp; make demo</code></td>
+          <td>라이브 웹·모바일 즉시 체험: <code>https://crypto-mma.github.io/jeonsewatch/</code><br/>API 키 없이 로컬 보존 재생: <code>make replay-recorded</code> · 전체 검증: <code>make test &amp;&amp; make bench &amp;&amp; make demo</code></td>
         </tr>
         <tr>
           <td><strong>하지 않는 것</strong></td>
@@ -1143,7 +1143,7 @@
     <h2>8.2 심사위원 1분 재현 명령 (API 키 불필요)</h2>
     <p>Python 3.11+와 <code>uv</code>가 설치된 환경에서 아래 명령만으로 전체 테스트, 30건 Ablation 벤치마크, 실제 라이브 Gemini 녹화 트레이스 2화면 UI, 위생 검증을 1분 이내에 재현할 수 있습니다.</p>
     <pre>uv sync --extra dev
-make test                     # 단위·통합·FS 격리·Deep Agents 6장면·웹 API·트레이스 보존 (25/25 PASS)
+make test                     # 단위·통합·FS 격리·Deep Agents 6장면·웹 API·정적 번들 (26/26 PASS)
 make bench                    # 30건 Ablation 벤치 + 라이브 Gemini 6장면 통합 -> bench/results.json
 make replay-recorded          # API 키 없이 커밋된 라이브 Gemini traces/ 보존 재생 2화면 UI
 HEADLESS=1 make replay-recorded  # 헤드리스 HTTP 200 일괄 검증 (traces/ 무변경)
@@ -1151,6 +1151,7 @@ make lint-hygiene             # 시크릿 패턴·식별자·경로·금지 문�
 
     <h3>핵심 산출물 인덱스</h3>
     <ul>
+      <li><strong>라이브 웹·모바일 서비스</strong>: <code>https://crypto-mma.github.io/jeonsewatch/</code> (GitHub Pages 무인증 200 OK · 데스크톱/모바일 지원)</li>
       <li><code>traces/live_gemini_summary.json</code> &amp; <code>traces/SUMMARY.md</code>: 라이브 <code>gemini-3.8-flash</code> 6장면 실측 집계 및 JSONL 원시 트레이스 6종</li>
       <li><code>bench/results.json</code>: <code>deterministic_30_case_benchmark</code> + <code>live_gemini_6_scene_verification</code> 이중 섹션 실측 JSON</li>
       <li><code>docs/SUBMISSION_REPORT_10P.md</code> &amp; <code>docs/submission-report-10p.html</code>: 공식 출품 보고서 (Markdown + 인쇄용 A4 HTML)</li>

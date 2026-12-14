@@ -3,6 +3,8 @@
 - **대회**: 2026 LangChain Personal Agent Hackathon (AI Factory `#9326`)
 - **작품명**: JeonseWatch (전세파수꾼)
 - **팀명**: `crypto-mma`
+- **라이브 웹·모바일 URL**: `https://crypto-mma.github.io/jeonsewatch/`
+- **저장소 URL**: `https://github.com/crypto-mma/jeonsewatch`
 - **도메인**: 대한민국 주거 임대차(전세·월세) 계약 24개월 선제 보호 (단일 도메인 팩)
 - **데이터 정책**: 모든 인물·주소·계약서·등기부 스냅샷·보증증권·계좌는 100% 합성 데이터
 
@@ -17,7 +19,7 @@
 | **대표 지표 (30건 Ablation 벤치)** | 동일 `JeonseWatchEngine` 가드 OFF vs ON 30건 실실행(개입 9 / 침묵 16 / 함정 5): 개입 재현율 **9/9 (100%)**, 침묵 오탐 **0/16 (0%)**, 함정 차단 **5/5 (100%)**, 서버 검증 **11/11 (100%)**, **LLM 호출 절감률 -63.3% (11 vs 30호출, 19/30건 0호출 차단)** |
 | **토큰 실측 (실제 라이브 Gemini 6장면)** | `langchain-google-genai` (`gemini-3.8-flash`) 6장면 엔드투엔드 실실행: **6/6 (100%) 통과**, 금지 경로 접근 **0건**, 실측 토큰 **391,636** (입력 350,124 / 출력 41,512, **39회** 호출), 총 지연 **343.7초**, 장면 3 침묵 **0 LLM 호출 · 0토큰 · 0.5ms** 입증 |
 | **결과물 3종** | (1) 바로 보낼 수 있는 통지문 초안(임차인 내부 참고 메모 분리), (2) 계약서 줄 번호·현행 법령 발췌·계산식 서버 검증 근거표, (3) 기한 기준 할 일 1줄 |
-| **재현 방법** | API 키 없이 커밋된 라이브 트레이스 보존 재생: `make replay-recorded` / 로컬 테스트·벤치·데모 실행: `make test && make bench && make demo` |
+| **재현 방법** | 라이브 웹·모바일 즉시 체험: `https://crypto-mma.github.io/jeonsewatch/` / API 키 없이 로컬 보존 재생: `make replay-recorded` / 테스트·벤치·데모: `make test && make bench && make demo` |
 | **하지 않는 것** | 외부 문자·메일 자동 발송, 법률 판단·법률 자문 대행, 실제 대법원 인터넷등기소 실시간 조회·결제 |
 
 JeonseWatch(전세파수꾼)는 2년 임대차 기간 중 평온한 날에는 0토큰으로 침묵하고, 보증금 손실이나 권리 침해 위험이 생기는 날에만 LangChain Deep Agents 파이프라인을 가동해 근거가 서버 검증된 통지문 초안을 준비하고 사용자 승인(`approve` / `edit` / `reject`) 앞에서 멈추는 개인 보호 에이전트입니다.
@@ -172,7 +174,7 @@ JeonseWatch는 핵심 판단 경로에서 실제 `deepagents.create_deep_agent(.
 # 1. 의존성 동기화 (Python 3.11+, uv)
 uv sync --extra dev
 
-# 2. 단위·통합·FS 격리·Deep Agents 6장면·웹 API·트레이스 보존 테스트 (25/25 PASS)
+# 2. 단위·통합·FS 격리·Deep Agents 6장면·웹 API·트레이스 보존 테스트 (26/26 PASS)
 make test
 
 # 3. 30건 Ablation 벤치마크 + 라이브 Gemini 6장면 요약 통합 생성 -> bench/results.json

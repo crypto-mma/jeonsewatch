@@ -170,3 +170,21 @@ def test_live_provider_wiring_and_recorded_traces_preservation(monkeypatch: obje
     assert before_summary == after_summary
     parsed = json.loads(after_summary)
     assert parsed["scenes"][2]["total_tokens"] == 0
+
+
+def test_build_pages_static_bundle(tmp_path: Path) -> None:
+    from scripts.build_pages import build_static_bundle
+
+    out_dir = tmp_path / "pages"
+    summary = build_static_bundle(out_dir)
+    assert summary["events_bundled"] == 30
+    assert {"stay_unused", "move_out", "stay_used"}.issubset(set(summary["modes_bundled"]))
+    assert (out_dir / "index.html").exists()
+    assert (out_dir / "styles.css").exists()
+    assert (out_dir / "app.js").exists()
+    assert (out_dir / "static-data.js").exists()
+    assert (out_dir / ".nojekyll").exists()
+    index_html = (out_dir / "index.html").read_text(encoding="utf-8")
+    assert "./static-data.js" in index_html
+    assert "./styles.css" in index_html
+    assert "/static/" not in index_html

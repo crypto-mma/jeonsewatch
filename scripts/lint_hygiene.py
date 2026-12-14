@@ -31,7 +31,7 @@ SECRET_PATTERNS = [
     ("github_pat", re.compile(r"(?:ghp_|github_pat_)[A-Za-z0-9_]{20,}")),
 ]
 
-SKIP_DIRS = {".git", ".venv", "__pycache__", ".pytest_cache", "runtime_state", ".runtime", "dist", "build"}
+SKIP_DIRS = {".git", ".venv", "__pycache__", ".pytest_cache", "runtime_state", ".runtime", "dist", "dist_pages", "build"}
 TEXT_SUFFIXES = {
     ".py", ".md", ".txt", ".yaml", ".yml", ".json", ".jsonl",
     ".html", ".css", ".js", ".toml", ".env", ".example", "",
