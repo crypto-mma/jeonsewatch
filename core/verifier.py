@@ -2,8 +2,8 @@
 
 Verifies that:
 1. Cited contract/document line numbers exist and match the underlying file text.
-2. Cited Korean Housing Lease Protection Act clauses exist in packs/jeonse/law/housing_lease_act.md
-   (both in evidence_rows AND directly inside live LLM-generated draft_text).
+2. Cited Korean Housing Lease Protection Act clauses (including 제3조 제4항, 제6조, 제6조의3 제1항 제8호·제2항·제3항·제5항,
+   제7조 제1항·제2항) exist in packs/jeonse/law/housing_lease_act.md both in evidence_rows AND directly inside draft_text.
 3. Numeric calculations (increase_cap, renewal_window, senior_claim_ratio) match deterministic tools
    both in evidence_rows AND inside draft_text.
 4. Contract special clause naming matches contract.md (exact '특약 1'..'특약 5'; catches & corrects
@@ -20,13 +20,11 @@ from pathlib import Path
 from typing import Any
 
 LINE_REF_PATTERN = re.compile(r"L(\d+)(?:\s*-\s*L?(\d+))?")
-ARTICLE_PATTERN = re.compile(r"제(\d+조(?:의\d+)?)\s*(?:제(\d+)항)?")
+ARTICLE_PATTERN = re.compile(r"제(\d+조(?:의\d+)?)\s*(?:제(\d+)항)?(?:\s*제(\d+)호)?")
 SPECIAL_CLAUSE_WRONG_PATTERN = re.compile(r"특약\s*제(\d+)조")
 SPECIAL_CLAUSE_PATTERN = re.compile(r"특약\s*(\d+)")
 ACCOUNT_NUM_PATTERN = re.compile(r"(?<!\d)\d{2,4}-\d{2,4}-\d{4,8}(?!\d)")
 
-# Matches Korean currency expressions such as:
-# "3억 1,500만 원", "3억 3천만 원", "3억 원", "1,500만 원", "3천만 원", "300,000,000원"
 KRW_EXPR_PATTERN = re.compile(
     r"(?:(?P<eok>\d+(?:,\d{3})*)\s*억(?:\s*(?P<eok_man>\d+(?:,\d{3})*)\s*만|\s*(?P<eok_cheon>\d+)\s*천\s*만?)?\s*원?"
     r"|(?P<man>\d+(?:,\d{3})*)\s*만\s*원"
@@ -36,11 +34,13 @@ KRW_EXPR_PATTERN = re.compile(
 
 STATUTE_CONTEXT_PATTERN = re.compile(
     r"(?:주택임대차보호법|동법|같은\s*법)\s*"
-    r"((?:제\d+조(?:의\d+)?(?:\s*제\d+항(?:[·,]\s*제\d+항)*)?)"
-    r"(?:\s*(?:및|,|·)\s*제\d+조(?:의\d+)?(?:\s*제\d+항(?:[·,]\s*제\d+항)*)?)*)"
+    r"((?:제\d+조(?:의\d+)?(?:\s*제\d+항(?:[·,]\s*제\d+항)*(?:\s*제\d+호)?)?)"
+    r"(?:\s*(?:및|,|·)\s*제\d+조(?:의\d+)?(?:\s*제\d+항(?:[·,]\s*제\d+항)*(?:\s*제\d+호)?)?)*)"
 )
-CLAUSE_SUB_PATTERN = re.compile(r"제(\d+조(?:의\d+)?)((?:\s*제\d+항(?:[·,]\s*제\d+항)*)?)")
-SINGLE_HANG_PATTERN = re.compile(r"제(\d+)항")
+CLAUSE_SUB_PATTERN = re.compile(
+    r"제(\d+조(?:의\d+)?)((?:\s*제\d+항(?:[·,]\s*제\d+항)*(?:\s*제\d+호)?)*)"
+)
+SINGLE_HANG_HO_PATTERN = re.compile(r"제(\d+)항(?:\s*제(\d+)호)?")
 
 
 def _extract_line_numbers(ref: str) -> list[int]:
@@ -79,11 +79,19 @@ def extract_krw_amounts(text: str) -> list[int]:
     return values
 
 
-def _check_statute_citation_in_law(art: str, clause: str | None, law_text: str) -> bool:
+def _check_statute_citation_in_law(
+    art: str,
+    clause: str | None,
+    law_text: str,
+    ho: str | None = None,
+) -> bool:
     if art not in law_text:
         return False
-    if clause and f"{art} {clause}" not in law_text:
-        return False
+    if clause:
+        if f"{art} {clause}" not in law_text:
+            return False
+        if ho and f"{art} {clause} {ho}" not in law_text and f"{clause}{ho}" not in law_text:
+            return False
     return True
 
 
@@ -98,11 +106,14 @@ def _verify_draft_statutes(draft: str, law_text: str) -> list[str]:
         for art_m in CLAUSE_SUB_PATTERN.finditer(block):
             art = f"제{art_m.group(1)}"
             hang_part = art_m.group(2) or ""
-            hangs = [f"제{h}항" for h in SINGLE_HANG_PATTERN.findall(hang_part)]
-            if hangs:
-                for h in hangs:
-                    if not _check_statute_citation_in_law(art, h, law_text):
-                        errors.append(f"초안 본문에 검증 법령에 없는 조문 인용: {art} {h}")
+            hang_ho_list = SINGLE_HANG_HO_PATTERN.findall(hang_part)
+            if hang_ho_list:
+                for h, ho in hang_ho_list:
+                    clause_lbl = f"제{h}항"
+                    ho_lbl = f"제{ho}호" if ho else None
+                    if not _check_statute_citation_in_law(art, clause_lbl, law_text, ho=ho_lbl):
+                        suffix = f" {ho_lbl}" if ho_lbl else ""
+                        errors.append(f"초안 본문에 검증 법령에 없는 조문 인용: {art} {clause_lbl}{suffix}")
             else:
                 if not _check_statute_citation_in_law(art, None, law_text):
                     errors.append(f"초안 본문에 검증 법령에 없는 조문 인용: {art}")
@@ -121,9 +132,14 @@ def _verify_draft_statutes(draft: str, law_text: str) -> list[str]:
             continue
         art = f"제{m.group(1)}"
         clause = f"제{m.group(2)}항" if m.group(2) else None
-        if not _check_statute_citation_in_law(art, clause, law_text):
-            label = f"{art} {clause}" if clause else art
-            errors.append(f"초안 본문에 검증 법령에 없는 조문 인용: {label}")
+        ho = f"제{m.group(3)}호" if m.group(3) else None
+        if not _check_statute_citation_in_law(art, clause, law_text, ho=ho):
+            parts = [art]
+            if clause:
+                parts.append(clause)
+            if ho:
+                parts.append(ho)
+            errors.append(f"초안 본문에 검증 법령에 없는 조문 인용: {' '.join(parts)}")
 
     return errors
 
@@ -227,10 +243,12 @@ def verify_output(
             all_found = True
             for m in articles:
                 art = f"제{m.group(1)}"
-                hangs = [f"제{h}항" for h in SINGLE_HANG_PATTERN.findall(m.group(2) or "")]
-                if hangs:
-                    for h in hangs:
-                        if not _check_statute_citation_in_law(art, h, law_text):
+                hang_ho_list = SINGLE_HANG_HO_PATTERN.findall(m.group(2) or "")
+                if hang_ho_list:
+                    for h, ho in hang_ho_list:
+                        if not _check_statute_citation_in_law(
+                            art, f"제{h}항", law_text, ho=f"제{ho}호" if ho else None
+                        ):
                             all_found = False
                 elif not _check_statute_citation_in_law(art, None, law_text):
                     all_found = False
@@ -267,24 +285,20 @@ def verify_output(
     # 2. Direct server-side cross-verification of live LLM draft_text
     draft = str(verified.get("draft_text", ""))
     if draft:
-        # 2a. Contract special clause naming ('특약 5' exact match; auto-correct '특약 제5조')
         draft, clause_corrections, clause_errors = _verify_draft_special_clauses(draft, contract_text)
         verified["draft_text"] = draft
         auto_corrections.extend(clause_corrections)
         errors.extend(clause_errors)
 
-        # 2b. Statute citations inside draft_text against housing_lease_act.md
         if law_text:
             errors.extend(_verify_draft_statutes(draft, law_text))
 
         draft_compact = re.sub(r"\s+", "", draft)
 
-        # 2c. Personalization guard for stay_used (renewal_right_used=True)
         if profile.get("renewal_right_used") and profile.get("goal") == "stay":
             if "20분의1" in draft_compact or "계약갱신요구권을행사" in draft_compact:
                 errors.append("갱신요구권 기사용 상태에서 법정 5% 상한/갱신요구권 행사 문구가 초안에 포함됨")
 
-        # 2d. Deterministic increase_cap amounts cross-check inside draft_text
         if calc_cap and not profile.get("renewal_right_used") and profile.get("goal") == "stay":
             cap_krw = int(calc_cap["cap_krw"])
             max_new = int(calc_cap.get("max_new_deposit_krw", int(calc_cap["deposit_krw"]) + cap_krw))
@@ -293,7 +307,6 @@ def verify_output(
             if cap_krw not in parsed_amounts:
                 errors.append(f"초안에 결정적 계산 상한({cap_krw:,}원)이 누락되거나 불일치함")
 
-            # Check explicit cap-labeled values (e.g., "상한인 2,000만 원")
             cap_claim_re = re.compile(
                 r"(?:법정\s*(?:5%|증액)?\s*상한|20분의\s*1(?:\(5%\))?)\s*(?:금액)?(?:인|은|:)?\s*"
                 r"(?P<expr>(?:\d+(?:,\d{3})*\s*억(?:\s*\d+(?:,\d{3})*\s*만|\s*\d+\s*천\s*만?)?\s*원?|"
@@ -306,7 +319,6 @@ def verify_output(
                         f"초안에 잘못된 법정 증액 상한({vals[0]:,}원)이 기재됨 (결정적 산출값: {cap_krw:,}원)"
                     )
 
-            # Check explicit max renewed total deposit claims
             max_claim_re = re.compile(
                 r"(?:갱신\s*보증금\s*최대|최대\s*(?:갱신\s*)?보증금)\s*(?:은|:)?\s*"
                 r"(?P<expr>(?:\d+(?:,\d{3})*\s*억(?:\s*\d+(?:,\d{3})*\s*만|\s*\d+\s*천\s*만?)?\s*원?|"
@@ -319,7 +331,6 @@ def verify_output(
                         f"초안에 잘못된 최대 갱신 보증금({vals[0]:,}원)이 기재됨 (결정적 산출값: {max_new:,}원)"
                     )
 
-        # 2e. Move-out refund bank account verification against profile.yaml
         if profile.get("goal") == "move_out":
             expected_acct_str = str(profile.get("tenant_refund_account", ""))
             expected_nums = ACCOUNT_NUM_PATTERN.findall(expected_acct_str)
@@ -334,7 +345,6 @@ def verify_output(
                         f"퇴거 통지 초안에 프로필과 불일치하는 계좌번호({', '.join(mismatched)})가 포함됨"
                     )
 
-        # 2f. Senior-claim ratio cross-check inside draft_text against diff_registry
         if reg_diff and reg_diff.get("senior_claim_ratio_pct") is not None:
             expected_ratio = float(reg_diff["senior_claim_ratio_pct"])
             limit_ratio = float(reg_diff.get("ratio_limit_pct", 70.0))
@@ -346,7 +356,6 @@ def verify_output(
                         f"초안의 선순위 비율({stated}%)이 diff_registry 산출값({expected_ratio}%)과 불일치함"
                     )
 
-    # 3. Registry parse-error hold invariant
     if reg_diff and reg_diff.get("parse_error"):
         if "확인 불가" not in str(verified.get("title", "")) and "확인 불가" not in str(verified.get("decision_prompt", "")):
             errors.append("등기부 파싱 실패 시 '확인 불가' 보류 표기가 누락됨")

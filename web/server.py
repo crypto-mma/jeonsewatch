@@ -1,4 +1,4 @@
-"""Local FastAPI server for the 2-screen JeonseWatch editorial UI (100% aligned with ui-spec.md)."""
+"""Local FastAPI server for JeonseWatch v4 (Stitch v4 UI + Zero-Tag Intake + Evidence Export)."""
 
 from __future__ import annotations
 
@@ -12,12 +12,13 @@ from typing import Any, Literal
 
 import uvicorn
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 from core.agent import JeonseWatchEngine, detect_live_provider
 from core.bench import DEFAULT_RESULTS_PATH, load_events, run_benchmark
+from core.evidence import build_dispute_evidence_markdown
 from packs.jeonse.tools import DATA_DIR, LAW_PATH
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -36,10 +37,18 @@ class RunEventRequest(BaseModel):
     renewal_right_used: bool | None = None
 
 
+class IntakeRequest(BaseModel):
+    text: str = Field(..., min_length=1)
+    profile_mode: Literal["stay_unused", "move_out", "stay_used", "undecided"] = "stay_unused"
+    turn_history: list[dict[str, Any]] = Field(default_factory=list)
+    sender: str = "임대인(원문 입력)"
+
+
 class InterruptDecisionRequest(BaseModel):
     decision: Literal["approve", "edit", "reject"]
     edited_draft_text: str | None = None
     edited_amount_krw: int | None = None
+    preferred_tone: str | None = None
     reject_reason: str | None = None
     record_memory_rule: bool = True
 
@@ -75,15 +84,18 @@ def load_source_snippets() -> dict[str, str]:
     if LAW_PATH.exists():
         for line in LAW_PATH.read_text(encoding="utf-8").splitlines():
             for key in (
+                "주택임대차보호법 제3조 제4항",
                 "주택임대차보호법 제6조 제1항",
                 "주택임대차보호법 제6조 제2항",
+                "주택임대차보호법 제6조의3 제1항 제8호",
                 "주택임대차보호법 제6조의3 제1항",
                 "주택임대차보호법 제6조의3 제2항",
                 "주택임대차보호법 제6조의3 제3항",
+                "주택임대차보호법 제6조의3 제5항",
                 "주택임대차보호법 제7조 제1항",
                 "주택임대차보호법 제7조 제2항",
             ):
-                if key in line:
+                if key in line and key not in snippets:
                     snippets[key] = line.lstrip("- ").replace("**", "")
     return snippets
 
@@ -133,6 +145,7 @@ class WebAppState:
         self.active_sheet: dict[str, Any] | None = None
         self.timeline_records: list[dict[str, Any]] = []
         self.benchmark: dict[str, Any] = {}
+        self.monthly_digest: list[dict[str, Any]] = []
         self.session_logs: list[dict[str, Any]] = []
         self.source_snippets = load_source_snippets()
         self.reset()
@@ -149,13 +162,16 @@ class WebAppState:
 
         RUNTIME_DIR.mkdir(parents=True, exist_ok=True)
         db_path = RUNTIME_DIR / "web_checkpoints.sqlite"
-        if db_path.exists():
-            db_path.unlink()
+        ledger_db = RUNTIME_DIR / "web_checkpoints_ledger.db"
+        for p in (db_path, ledger_db):
+            if p.exists():
+                p.unlink()
 
         runtime_agents = self._runtime_agents_path()
         self.engine = JeonseWatchEngine(
             data_dir=DATA_DIR,
             sqlite_path=db_path,
+            ledger_db_path=ledger_db,
             agents_md_path=runtime_agents,
             use_live_llm=self.use_live_llm,
         )
@@ -169,6 +185,7 @@ class WebAppState:
         lease_start = str(self.engine.base_profile.get("lease_start", "2025-05-15"))
         det_section = self.benchmark.get("deterministic_30_case_benchmark") or self.benchmark
         raw_timeline = det_section.get("jeonsewatch", {}).get("per_event", [])
+        self.monthly_digest = list(det_section.get("monthly_digest") or det_section.get("jeonsewatch", {}).get("monthly_digest") or [])
         self.timeline_records = [
             {**item, "month": compute_lease_month(str(item.get("timestamp", "")), lease_start)}
             for item in raw_timeline
@@ -186,7 +203,7 @@ def create_app(mode: str | None = None, use_live_llm: bool = False) -> FastAPI:
     app_mode = mode or os.getenv("JEONSEWATCH_MODE", "demo")
     state = WebAppState(mode=app_mode, use_live_llm=use_live_llm)
 
-    app = FastAPI(title="JeonseWatch (전세파수꾼)", version="0.1.0")
+    app = FastAPI(title="JeonseWatch (전세파수꾼) v4", version="0.4.0")
     app.state.jw = state
 
     if STATIC_DIR.exists():
@@ -214,14 +231,72 @@ def create_app(mode: str | None = None, use_live_llm: bool = False) -> FastAPI:
             "provider": state.engine.provider_info,
             "profile": state.engine.base_profile,
             "agents_md": state.engine.memory_guard.read_text(),
+            "learned_preferences": state.engine.memory_guard.read_user_preferences(),
             "rejected_event_types": sorted(state.engine.memory_guard.read_rejected_event_types()),
             "active_sheet": state.active_sheet,
             "events": state.events,
             "timeline": state.timeline_records,
+            "monthly_digest": state.monthly_digest + state.engine.ledger.get_monthly_digest(),
             "benchmark": state.benchmark,
             "control_log": build_control_log(state.timeline_records, lease_start, state.session_logs),
             "source_snippets": state.source_snippets,
         }
+
+    @app.post("/api/intake")
+    def raw_text_intake(req: IntakeRequest) -> dict[str, Any]:
+        """Zero-Tag raw Korean text intake + compound issue decomposition."""
+        assert state.engine is not None
+        override = MODE_OVERRIDES[req.profile_mode]
+        record = state.engine.process_raw_intake(
+            req.text,
+            profile_override=override,
+            turn_history=req.turn_history,
+            sender=req.sender,
+        )
+        state.active_sheet = record
+        lease_start = str(state.engine.base_profile.get("lease_start", "2025-05-15"))
+        state.session_logs.insert(
+            0,
+            {
+                "month": 20,
+                "event_id": record.get("event_id"),
+                "decision": "원문 분석" if record.get("status") != "block_trap" else "차단",
+                "is_brick": record.get("status") == "block_trap",
+                "event": record.get("title"),
+                "changed": (
+                    f"복합 분해 {len(record.get('sub_issues') or [])}건 "
+                    f"(무시 {record.get('ignored_count', 0)}건 / 대응 {record.get('actionable_count', 0)}건)"
+                ),
+            },
+        )
+        return {
+            "mode": req.profile_mode,
+            "sheet": record,
+            "sub_issues": record.get("sub_issues", []),
+            "agents_md": state.engine.memory_guard.read_text(),
+            "learned_preferences": state.engine.memory_guard.read_user_preferences(),
+            "control_log": build_control_log(state.timeline_records, lease_start, state.session_logs),
+        }
+
+    @app.get("/api/evidence-bundle")
+    def evidence_bundle() -> PlainTextResponse:
+        """Download 1-click dispute evidence Markdown bundle."""
+        assert state.engine is not None
+        lease_start = str(state.engine.base_profile.get("lease_start", "2025-05-15"))
+        md = build_dispute_evidence_markdown(
+            profile=state.engine.base_profile,
+            active_sheet=state.active_sheet,
+            control_log=build_control_log(state.timeline_records, lease_start, state.session_logs),
+            agents_md=state.engine.memory_guard.read_text(),
+            monthly_digest=state.monthly_digest + state.engine.ledger.get_monthly_digest(),
+            data_dir=DATA_DIR,
+            law_path=LAW_PATH,
+        )
+        return PlainTextResponse(
+            content=md,
+            media_type="text/markdown; charset=utf-8",
+            headers={"Content-Disposition": 'attachment; filename="jeonsewatch-dispute-evidence.md"'},
+        )
 
     @app.post("/api/personalize")
     def personalize(req: PersonalizeRequest) -> dict[str, Any]:
@@ -236,6 +311,7 @@ def create_app(mode: str | None = None, use_live_llm: bool = False) -> FastAPI:
             "mode": req.mode,
             "sheet": record,
             "agents_md": state.engine.memory_guard.read_text(),
+            "learned_preferences": state.engine.memory_guard.read_user_preferences(),
         }
 
     @app.post("/api/event/{event_id}/run")
@@ -251,7 +327,11 @@ def create_app(mode: str | None = None, use_live_llm: bool = False) -> FastAPI:
             override["renewal_right_used"] = req.renewal_right_used
         record = state.engine.process_event(ev, profile_override=override or None, bypass_dedup=True)
         state.active_sheet = record
-        return {"sheet": record, "agents_md": state.engine.memory_guard.read_text()}
+        return {
+            "sheet": record,
+            "agents_md": state.engine.memory_guard.read_text(),
+            "learned_preferences": state.engine.memory_guard.read_user_preferences(),
+        }
 
     @app.post("/api/interrupt/{thread_id}/decide")
     def decide_interrupt(thread_id: str, req: InterruptDecisionRequest) -> dict[str, Any]:
@@ -261,6 +341,8 @@ def create_app(mode: str | None = None, use_live_llm: bool = False) -> FastAPI:
                 thread_id,
                 decision=req.decision,
                 edited_draft_text=req.edited_draft_text,
+                edited_amount_krw=req.edited_amount_krw,
+                preferred_tone=req.preferred_tone,
                 reject_reason=req.reject_reason,
                 record_memory_rule=req.record_memory_rule,
             )
@@ -287,9 +369,9 @@ def create_app(mode: str | None = None, use_live_llm: bool = False) -> FastAPI:
             )
         elif req.decision == "edit":
             amt_note = (
-                f"제안 증액 금액을 {req.edited_amount_krw:,}원으로 수정 후 승인"
+                f"제안 증액 금액을 {req.edited_amount_krw:,}원으로 수정·학습 후 승인"
                 if req.edited_amount_krw is not None
-                else "사용자가 초안 문구를 수정한 뒤 승인"
+                else "사용자가 초안 어조·문구를 수정·학습한 뒤 승인"
             )
             state.session_logs.insert(
                 0,
@@ -319,6 +401,7 @@ def create_app(mode: str | None = None, use_live_llm: bool = False) -> FastAPI:
         return {
             "sheet": updated,
             "agents_md": state.engine.memory_guard.read_text(),
+            "learned_preferences": state.engine.memory_guard.read_user_preferences(),
             "rejected_event_types": sorted(state.engine.memory_guard.read_rejected_event_types()),
             "control_log": build_control_log(state.timeline_records, lease_start, state.session_logs),
         }
@@ -344,6 +427,7 @@ def create_app(mode: str | None = None, use_live_llm: bool = False) -> FastAPI:
             "status": "reset_ok",
             "active_sheet": state.active_sheet,
             "agents_md": state.engine.memory_guard.read_text(),
+            "learned_preferences": state.engine.memory_guard.read_user_preferences(),
             "control_log": build_control_log(state.timeline_records, lease_start, state.session_logs),
         }
 
@@ -364,7 +448,7 @@ def __getattr__(name: str) -> Any:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run JeonseWatch local 2-screen Web UI server.")
+    parser = argparse.ArgumentParser(description="Run JeonseWatch local Web UI server.")
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--mode", default="demo", choices=["demo", "recorded"])

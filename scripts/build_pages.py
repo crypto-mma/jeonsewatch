@@ -60,6 +60,11 @@ def build_static_bundle(out_dir: Path) -> dict[str, Any]:
             lease_start = str(engine.base_profile.get("lease_start", "2025-05-15"))
             det_section = benchmark.get("deterministic_30_case_benchmark") or benchmark
             raw_timeline = det_section.get("jeonsewatch", {}).get("per_event", [])
+            monthly_digest = list(
+                det_section.get("monthly_digest")
+                or det_section.get("jeonsewatch", {}).get("monthly_digest")
+                or []
+            )
             timeline = [
                 {**item, "month": compute_lease_month(str(item.get("timestamp", "")), lease_start)}
                 for item in raw_timeline
@@ -86,10 +91,12 @@ def build_static_bundle(out_dir: Path) -> dict[str, Any]:
                 "provider": engine.provider_info,
                 "profile": engine.base_profile,
                 "agents_md": engine.memory_guard.read_text(),
+                "learned_preferences": engine.memory_guard.read_user_preferences(),
                 "rejected_event_types": sorted(engine.memory_guard.read_rejected_event_types()),
                 "active_sheet": personalize_sheets["stay_unused"],
                 "events": events,
                 "timeline": timeline,
+                "monthly_digest": monthly_digest,
                 "benchmark": benchmark,
                 "control_log": build_control_log(timeline, lease_start, []),
                 "source_snippets": source_snippets,

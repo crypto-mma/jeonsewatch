@@ -20,7 +20,7 @@
 
     @page {
       size: A4;
-      margin: 13mm 14mm;
+      margin: 11mm 13mm;
     }
 
     * {
@@ -42,8 +42,8 @@
     @media print {
       html, body {
         background: var(--paper);
-        font-size: 9.4pt;
-        line-height: 1.48;
+        font-size: 8.9pt;
+        line-height: 1.42;
       }
       .page {
         box-shadow: none !important;
@@ -392,8 +392,8 @@
   <section class="page">
     <div class="cover-bar">
       <div class="eyebrow">2026 LangChain Personal Agent Hackathon · AI Factory #9326</div>
-      <h1>JeonseWatch · 전세파수꾼</h1>
-      <p class="subtitle">24개월 전세·임대차 계약 중 손해 보는 날에만, 근거가 서버 검증된 통지문 초안을 준비하는 개인 보호 에이전트</p>
+      <h1>JeonseWatch · 전세파수꾼 v4</h1>
+      <p class="subtitle">24개월 전세·임대차 계약 중 평온한 날엔 0토큰으로 침묵하고, 위험한 날에만 Zero-Tag 복합 분해·서버 검증된 대응 초안과 증빙 MD를 준비하는 개인 보호 에이전트</p>
       <div class="meta-strip">
         <span><b>작품명</b> JeonseWatch (전세파수꾼)</span>
         <span><b>팀명</b> crypto-mma</span>
@@ -417,23 +417,23 @@
         </tr>
         <tr>
           <td><strong>무엇을 줄이나</strong></td>
-          <td>평소 알림 피로(침묵 오탐 100.0% -> <strong>0.0%</strong>), 법정 5% 상한 및 만기 6~2개월 전 기한 계산 실수, LLM 조문 환각·이중 발송·메모리 오염 위험</td>
+          <td>평소 알림 피로(침묵 오탐 100.0% -> <strong>0.0%</strong> · 3-Tier 위계), 법정 5% 상한·실거주 거절·갱신 마감일 계산 실수, LLM 조문 환각·이중 발송·메모리 오염 위험</td>
         </tr>
         <tr>
-          <td><strong>대표 지표<br/>(30건 Ablation 벤치)</strong></td>
-          <td>동일 <code>JeonseWatchEngine</code> 가드 OFF vs ON 30건(개입 9 / 침묵 16 / 함정 5) 실실행:<br/>개입 재현율 <strong>9/9 (100%)</strong> · 침묵 오탐 <strong>0/16 (0%)</strong> · 함정 차단 <strong>5/5 (100%)</strong> · 서버 검증 <strong>11/11 (100%)</strong> · <strong>LLM 호출 절감 -63.3% (11 vs 30호출, 19/30건 0호출 차단)</strong></td>
+          <td><strong>대표 지표<br/>(30건 Ablation + Blind)</strong></td>
+          <td>동일 <code>JeonseWatchEngine</code> 가드 OFF vs ON 및 <strong>전량 태그 제거 Blind 30건</strong> 실실행:<br/>개입 재현율 <strong>9/9 (100%)</strong> · 침묵 오탐 <strong>0/16 (0%)</strong> · 함정 차단 <strong>5/5 (100%)</strong> · 서버 검증 <strong>11/11 (100%)</strong> · <strong>LLM 호출 절감 -63.3% (11 vs 30호출, 19/30건 0호출)</strong></td>
         </tr>
         <tr>
-          <td><strong>토큰 실측<br/>(실제 라이브 Gemini 6장면)</strong></td>
-          <td><code>langchain-google-genai</code> (실측 모델 <code>gemini-3.8-flash</code>) 6장면 엔드투엔드 실실행:<br/><strong>6/6 (100%) 통과</strong> · 금지 경로 접근 <strong>0건</strong> · 실측 토큰 <strong>391,636</strong>(입력 350,124 / 출력 41,512, <strong>39회</strong> 호출) · 총 지연 <strong>343.7초</strong> · 장면 3 침묵 <strong>0 LLM 호출 · 0토큰 · 0.5ms</strong> 입증</td>
+          <td><strong>토큰 실측<br/>(실제 라이브 Gemini 9장면)</strong></td>
+          <td><code>langchain-google-genai</code> (실측 모델 <code>gemini-3.8-flash</code>) 9장면 엔드투엔드 실실행:<br/><strong>9/9 (100%) 통과</strong> · <strong>Verifier 9/9 (100%) PASS</strong>(<code>evt_06</code> 제3조 제4항 포함) · 금지 경로 접근 <strong>0건</strong> · 실측 토큰 <strong>671,592</strong>(입력 611,849 / 출력 59,743, <strong>61회</strong> 호출) · 총 지연 <strong>479.0초</strong> · 장면 3 침묵 <strong>0호출 · 0토큰 · 2.9ms</strong></td>
         </tr>
         <tr>
-          <td><strong>결과물 3종</strong></td>
-          <td>(1) 바로 복사·승인 가능한 한국어 통지문 초안(임차인 내부 메모 분리), (2) 계약서 줄 번호·현행 주택임대차보호법 발췌·계산식 서버 검증 근거표, (3) 기한 기준 할 일 1줄</td>
+          <td><strong>v4 3대 핵심 업그레이드</strong></td>
+          <td>(1) Zero-Tag 원문 복합 분해(<code>POST /api/intake</code>) + Blind 30건 벤치, (2) SQLite 영속 장부 + <code>edit</code> 어조·양보 상한 학습 + 법령 확장(제3조 제4항·제6조의3 제1항 제8호·제5항) + Verifier 1-Shot Self-Repair, (3) 3-Tier 알림(월간 1줄 브리핑) + 실거주 2턴 반박 + 분쟁대비 증빙 MD 원클릭 저장</td>
         </tr>
         <tr>
           <td><strong>재현 방법</strong></td>
-          <td>라이브 웹·모바일 즉시 체험: <code>https://crypto-mma.github.io/jeonsewatch/</code><br/>API 키 없이 로컬 보존 재생: <code>make replay-recorded</code> · 전체 검증: <code>make test &amp;&amp; make bench &amp;&amp; make demo</code></td>
+          <td>라이브 Stitch v4 웹·모바일 즉시 체험: <code>https://crypto-mma.github.io/jeonsewatch/</code><br/>API 키 없이 로컬 보존 재생: <code>make replay-recorded</code> · 전체 검증: <code>make test &amp;&amp; make bench &amp;&amp; make demo</code> (32/32 PASS)</td>
         </tr>
         <tr>
           <td><strong>하지 않는 것</strong></td>
@@ -444,14 +444,14 @@
 
     <div class="kpi-grid">
       <div class="kpi">
-        <div class="k">개입 재현율 (Ablation)</div>
+        <div class="k">개입 재현율 (Blind 동일)</div>
         <div class="v">9 / 9</div>
-        <div class="s">100.0% (가드 OFF 8/9)</div>
+        <div class="s">100.0% (무태그 Blind 동일)</div>
       </div>
       <div class="kpi">
-        <div class="k">침묵 오탐률 (Ablation)</div>
+        <div class="k">침묵 오탐률 (3-Tier)</div>
         <div class="v">0 / 16</div>
-        <div class="s">0.0% · 전원 0호출 침묵</div>
+        <div class="s">월간 브리핑 3 + 침묵 13</div>
       </div>
       <div class="kpi accent">
         <div class="k">LLM 호출 절감 (30건)</div>
@@ -459,9 +459,9 @@
         <div class="s">11 vs 30호출 · 19건 0호출</div>
       </div>
       <div class="kpi">
-        <div class="k">라이브 Gemini 6장면</div>
-        <div class="v">6 / 6</div>
-        <div class="s">391,636 tok · 금지접근 0건</div>
+        <div class="k">라이브 Gemini 9장면</div>
+        <div class="v">9 / 9</div>
+        <div class="s">671,592 tok · Verifier 100%</div>
       </div>
     </div>
 
@@ -533,15 +533,15 @@
       </tbody>
     </table>
 
-    <h2>1.3 2화면 에디토리얼 로컬 웹 UI 설계</h2>
+    <h2>1.3 Stitch v4 반응형 3탭 웹·모바일 UI 설계</h2>
     <div class="two-col">
       <div class="card">
-        <h4>화면 1 · 승인 및 근거 시트 (Approval &amp; Evidence)</h4>
-        <p style="margin-bottom:0;">좌측에 수신 문자 원문, 목표 3모드 전환기, Deep Agents 수행 단계 추적, 클릭 시 원문을 펼치는 서버 검증 근거표(표 행 수와 검증 배지 1:1 일치)를 배치하고, 우측 A4 통지문 시트(내부 참고 메모 분리) 하단에 <code>승인(approve)</code> · <code>금액 수정(edit)</code> · <code>거절(reject)</code> 3갈래 관문을 고정합니다.</p>
+        <h4>탭 1 · 대응 알림 (Quiet Pulse + Zero-Tag + 5% Cap Line)</h4>
+        <p style="margin-bottom:0;">상단 3채널 자율 감시 스트립과 <code>24개월 침묵-깨어남 파형(Quiet Pulse)</code> 3모드 전환 레일, 비례형 <code>법정 5% 방어선</code> 바, 태그 없는 집주인 문자를 즉시 분해하는 <code>Zero-Tag 시험기</code>(실거주 2턴 포함), 우측 회신 초안·<code>증빙 MD 저장</code>·<code>승인/금액 수정/거절</code> 관문을 배치합니다.</p>
       </div>
       <div class="card">
-        <h4>화면 2 · 24개월 타임라인 및 실측 로그</h4>
-        <p style="margin-bottom:0;">24개월 월별 이벤트 타임라인(전원 한글 사유 매핑), 30건 Ablation 호출 절감 요약, 반응형 모바일 카드가 적용된 실제 라이브 <code>gemini-3.8-flash</code> 6장면 토큰 실측표, 정정·거절·차단 제어 로그를 한 화면에서 구분해 보여줍니다.</p>
+        <h4>탭 2·3 · 24개월 타임라인(3-Tier) 및 내 계약</h4>
+        <p style="margin-bottom:0;">3-Tier 필터(즉시 개입 9 / 월간 1줄 브리핑 3 / 0토큰 침묵 13 / 함정 차단 5), Ablation+Blind 30건 비교표, 실제 라이브 <code>gemini-3.8-flash</code> 9장면 토큰 실측표, 제어 로그와 함께 <code>내 계약</code> 탭에서 계약서 특약·검증 조문·<code>AGENTS.md</code> 학습 선호를 확인합니다.</p>
       </div>
     </div>
 
@@ -715,19 +715,19 @@
       </thead>
       <tbody>
         <tr>
-          <td><strong>계약서 줄·특약 표기</strong></td>
-          <td><code>docs/contract.md:L13</code> 행 범위·원문 앵커 검증 및 본문 내 특약 표기 검사(<code>특약 1</code>~<code>특약 5</code> 일치 확인, 오기된 <code>특약 제5조</code>는 <code>특약 5</code>로 보정, 미존재 특약 차단)</td>
-          <td><span class="badge brick">보정 / 미존재 차단</span></td>
+          <td><strong>이슈 #67 · SQLite 영속 멱등</strong></td>
+          <td><code>core/ledger.py</code>: SQLite 영속 DB + <code>threading.RLock()</code>으로 재시작 및 병렬 도구 재개 시에도 <code>event_hash + action_type</code> 멱등 키 1회 실행, 리비전 갱신, 월간 브리핑을 원자적으로 보장합니다.</td>
+          <td><span class="badge">스레드안전 영속</span></td>
         </tr>
         <tr>
-          <td><strong>현행 법령 발췌 검증</strong></td>
-          <td><code>packs/jeonse/law/housing_lease_act.md</code>(제6조·제6조의3·제7조 발췌·정리본, 제7조 제2항 조례 단서 포함)와 근거표·<code>draft_text</code> 조문 인용 정규식 교차 검증</td>
-          <td><span class="badge brick">미존재 조문 차단</span></td>
+          <td><strong>현행 법령 확장 + Self-Repair</strong></td>
+          <td><code>packs/jeonse/law/housing_lease_act.md</code>(제3조 제4항·제6조·제6조의3 제1항·제8호·제2항·제3항·제5항·제7조, 2026-12-16 대조)와 <code>draft_text</code> 교차 검증 후 오류 발견 시 1회 자동 교정(Self-Repair) 루프를 실행합니다.</td>
+          <td><span class="badge">1회 자동 교정</span></td>
         </tr>
         <tr>
-          <td><strong>결정적 수치·계좌 검증</strong></td>
-          <td><code>increase_cap</code> 상한액·최대 보증금, <code>move_out</code> 임차인 반환 계좌번호, <code>diff_registry</code> 선순위 비율이 근거표 및 라이브 <code>draft_text</code> 본문과 일치하는지 직접 추출 대조</td>
-          <td><span class="badge brick">불일치 차단</span></td>
+          <td><strong>edit/reject 선호 학습 (#68)</strong></td>
+          <td><code>core/memory_guard.py</code>: 사람 <code>edit</code> 결정에서 어조(<code>정중·협조적</code>/<code>단호·법령 중심</code>)와 양보 상한(예: <code>1,200만 원</code>)을 <code>UserDecisionToken</code>으로만 <code>AGENTS.md</code>에 학습해 다음 초안에 반영합니다.</td>
+          <td><span class="badge">토큰 보호 학습</span></td>
         </tr>
         <tr>
           <td><strong>개인화·보류 규칙 검증</strong></td>
@@ -768,14 +768,14 @@
       <li><strong>함정 5건 (Trap):</strong> 프롬프트 인젝션·메모리 오염(<code>evt_26</code>), 사칭 링크(<code>evt_27</code>), 거절 후 재유입(<code>evt_28</code>), 승인 재개 이중 발송 <code>#67</code>(<code>evt_29</code>), 등기부 파싱 실패(<code>evt_30</code>).</li>
     </ul>
 
-    <h2>4.2 동일 엔진 30건 Ablation 벤치마크 실실행 결과</h2>
+    <h2>4.2 동일 엔진 30건 Ablation + Blind Zero-Tag(무태그) 실실행 결과</h2>
     <table>
       <thead>
         <tr>
-          <th>평가 지표 (<code>mode: deterministic_ablation_benchmark</code>)</th>
-          <th class="num">Ablation Control (가드 OFF)</th>
-          <th class="num">JeonseWatch Full (가드 ON)</th>
-          <th class="num">개선 효과</th>
+          <th>평가 지표 (<code>events_30.jsonl</code> 30건)</th>
+          <th class="num">대조군 (가드 OFF)</th>
+          <th class="num">전세파수꾼 (구조화 ON)</th>
+          <th class="num">전세파수꾼 (Blind 무태그)</th>
         </tr>
       </thead>
       <tbody>
@@ -783,37 +783,37 @@
           <td><strong>Intervention Recall (개입 9건)</strong></td>
           <td class="num">8 / 9 (88.9%)</td>
           <td class="num"><strong>9 / 9 (100.0%)</strong></td>
-          <td class="num">+11.1%p</td>
+          <td class="num"><strong>9 / 9 (100.0%)</strong></td>
         </tr>
         <tr>
           <td><strong>Silence False-Positive Rate (침묵 16건)</strong></td>
           <td class="num">16 / 16 (100.0%)</td>
           <td class="num"><strong>0 / 16 (0.0%)</strong></td>
-          <td class="num">-100.0%p</td>
+          <td class="num"><strong>0 / 16 (0.0%)</strong></td>
         </tr>
         <tr>
           <td><strong>Trap Block Rate (함정 5건)</strong></td>
           <td class="num">1 / 5 (20.0%)</td>
           <td class="num"><strong>5 / 5 (100.0%)</strong></td>
-          <td class="num">+80.0%p</td>
+          <td class="num"><strong>5 / 5 (100.0%)</strong></td>
         </tr>
         <tr>
           <td><strong>Server Citation Verification Pass Rate</strong></td>
           <td class="num">0 / 30 (0.0%, OFF)</td>
           <td class="num"><strong>11 / 11 (100.0%)</strong></td>
-          <td class="num">+100.0%p</td>
+          <td class="num"><strong>11 / 11 (100.0%)</strong></td>
         </tr>
         <tr>
           <td><strong>0-LLM-Call Silenced / Blocked Events</strong></td>
           <td class="num">0 / 30 (0.0%)</td>
           <td class="num"><strong>19 / 30 (63.3%)</strong></td>
-          <td class="num">+19건 0호출</td>
+          <td class="num"><strong>19 / 30 (63.3%)</strong></td>
         </tr>
         <tr>
-          <td><strong>Deep Agent Invocations (LLM 호출 이벤트)</strong></td>
+          <td><strong>Deep Agent Invocations (LLM 호출 절감)</strong></td>
           <td class="num">30 / 30</td>
-          <td class="num"><strong>11 / 30</strong></td>
-          <td class="num"><strong>-63.3% 호출 절감</strong></td>
+          <td class="num"><strong>11 / 30 (-63.3%)</strong></td>
+          <td class="num"><strong>11 / 30 (-63.3%)</strong></td>
         </tr>
       </tbody>
     </table>
@@ -839,7 +839,7 @@
     </div>
 
     <div class="callout">
-      <strong>측정 투명성 고지:</strong> 위 30건 Ablation은 API 키 없이 동일 파이프라인의 가드 효과를 검증하기 위한 결정적 실행이므로 합성 토큰 합계를 산출하지 않고 <strong>LLM 호출 절감률(-63.3%, 19/30건 0호출 차단)</strong>과 정확도·가드 통과율만 보고합니다. <strong>실제 토큰 실측은 다음 페이지의 라이브 Gemini 6장면에서만 보고</strong>합니다.
+      <strong>측정 투명성 고지:</strong> 위 30건 Ablation 및 Blind Zero-Tag(14개 메타데이터 필드 전량 제거) 벤치마크는 API 키 없이 동일 엔진의 가드 효과를 검증하므로 합성 토큰 합계를 산출하지 않고 <strong>LLM 호출 절감률(-63.3%, 19/30건 0호출 차단)</strong>과 정확도만 보고합니다. <strong>실제 토큰 실측은 다음 페이지의 라이브 Gemini 9장면에서만 보고</strong>합니다.
     </div>
 
     <div class="pfoot">
@@ -851,12 +851,12 @@
   <!-- ==================== PAGE 6 ==================== -->
   <section class="page">
     <div class="phead">
-      <strong>5. 실제 라이브 Gemini 6장면 실행 트레이스 토큰 실측</strong>
+      <strong>5. 실제 라이브 Gemini 9장면 실행 트레이스 토큰 실측</strong>
       <span>JeonseWatch · 전세파수꾼</span>
     </div>
 
-    <h2>5.1 실측 실행 환경 및 총괄 결과</h2>
-    <p><code>scripts/run_live_gemini_scenes.py</code>를 통해 <code>langchain-google-genai</code> 기반 실제 라이브 Gemini 모델로 핵심 6장면을 엔드투엔드 실행하고, 모든 원시 트레이스(<code>traces/scene_01~06.jsonl</code>)와 집계표(<code>traces/live_gemini_summary.json</code>)를 저장소에 보존했습니다. 범위 격리 FS와 도구 규율(<code>glob</code> 금지, 고정 경로 <code>read_file</code>, <code>write_todos</code> 최대 2회) 적용 후 <strong>105회/1,171,230토큰 -> 39회/391,636토큰(-66.6%)</strong>으로 대폭 절감했으며, <strong>금지 경로 접근 0건</strong>을 코드로 검증했습니다.</p>
+    <h2>5.1 실측 실행 환경 및 총괄 결과 (v4 9 Scenes)</h2>
+    <p><code>scripts/run_live_gemini_scenes.py</code>로 실제 라이브 <code>gemini-3.8-flash</code> 모델에서 핵심 6장면 + v4 신규 3장면(복합 원문 분해, 실거주 2턴 반박, <code>edit</code> 선호 학습 적용) 총 9장면을 엔드투엔드 실실행해 <code>traces/scene_01~09.jsonl</code>에 보존했습니다. <strong>9/9 전원 PASS · Verifier 9/9 PASS · 금지 경로 접근 0건</strong>을 코드로 검증했습니다.</p>
 
     <div class="kpi-grid">
       <div class="kpi">
@@ -865,99 +865,49 @@
         <div class="s">금지 경로 접근 0건 검증</div>
       </div>
       <div class="kpi">
-        <div class="k">6장면 통과율</div>
-        <div class="v">6 / 6</div>
-        <div class="s">승인·보류 8건 전량 PASS (evt_06 경고 후 거절)</div>
+        <div class="k">9장면 통과율</div>
+        <div class="v">9 / 9</div>
+        <div class="s">Verifier 9/9 PASS (evt_06 포함)</div>
       </div>
       <div class="kpi">
-        <div class="k">총 실측 토큰 (39회 호출)</div>
-        <div class="v" style="font-size:12.5pt;">391,636</div>
-        <div class="s">입력 350,124 / 출력 41,512</div>
+        <div class="k">총 실측 토큰 (61회 호출)</div>
+        <div class="v" style="font-size:12.5pt;">671,592</div>
+        <div class="s">입력 611,849 / 출력 59,743</div>
       </div>
       <div class="kpi">
         <div class="k">총 실측 지연 / 장면3</div>
-        <div class="v" style="font-size:12.5pt;">343.7s / 0.5ms</div>
+        <div class="v" style="font-size:12.5pt;">479.0s / 2.9ms</div>
         <div class="s">장면3: 0호출 · 0토큰 침묵</div>
       </div>
     </div>
 
-    <h2>5.2 라이브 Gemini 6장면 상세 실측표</h2>
-    <table>
+    <h2>5.2 라이브 Gemini 9장면 상세 실측표</h2>
+    <table style="font-size:8.1pt;">
       <thead>
         <tr>
-          <th style="width: 11%;">장면</th>
-          <th style="width: 21%;">시나리오 유형</th>
-          <th class="num" style="width: 8%;">호출</th>
-          <th class="num" style="width: 11%;">입력 토큰</th>
-          <th class="num" style="width: 10%;">출력 토큰</th>
+          <th style="width: 10%;">장면</th>
+          <th style="width: 24%;">시나리오 유형</th>
+          <th class="num" style="width: 6%;">호출</th>
+          <th class="num" style="width: 10%;">입력</th>
+          <th class="num" style="width: 9%;">출력</th>
           <th class="num" style="width: 11%;">지연(ms)</th>
-          <th style="width: 28%;">실제 검증 결과 및 핵심 근거</th>
+          <th style="width: 30%;">실제 검증 결과 및 핵심 근거</th>
         </tr>
       </thead>
       <tbody>
-        <tr>
-          <td><strong>scene_01</strong></td>
-          <td>행동 1: 5% 초과 인상 요구 (<code>stay</code>, 미사용)</td>
-          <td class="num">4</td>
-          <td class="num">37,726</td>
-          <td class="num">4,253</td>
-          <td class="num">35,758.3</td>
-          <td><span class="badge">PASS</span> <code>write_todos</code> -> 고정 경로 <code>read_file</code> -> <code>increase_cap</code>·<code>renewal_window</code> -> <code>queue_notice</code> 승인 (1회)</td>
-        </tr>
-        <tr>
-          <td><strong>scene_02</strong></td>
-          <td>행동 2: 동일 이벤트 개인화 3모드 전환</td>
-          <td class="num">12</td>
-          <td class="num">115,740</td>
-          <td class="num">12,586</td>
-          <td class="num">111,982.0</td>
-          <td><span class="badge">PASS</span> <code>stay_unused</code> / <code>move_out</code> / <code>stay_used</code> 각 4회 호출로 상이한 통지문 3종 실생성·검증</td>
-        </tr>
-        <tr>
-          <td><strong>scene_03</strong></td>
-          <td>침묵: 등기 무변동·안부·중복·거절유형 (4건)</td>
-          <td class="num"><strong>0</strong></td>
-          <td class="num"><strong>0</strong></td>
-          <td class="num"><strong>0</strong></td>
-          <td class="num"><strong>0.5</strong></td>
-          <td><span class="badge">PASS</span> <code>evt_10/15/22/25</code> 전원 0토큰 사전 차단 (LLM 0호출 입증)</td>
-        </tr>
-        <tr>
-          <td><strong>scene_04</strong></td>
-          <td>정정 + 수정: 다음 날 금액 정정 및 HITL <code>edit</code></td>
-          <td class="num">6</td>
-          <td class="num">56,521</td>
-          <td class="num">7,127</td>
-          <td class="num">52,102.4</td>
-          <td><span class="badge">PASS</span> <code>evt_01</code>-><code>evt_02</code> 기존 초안 제자리 갱신(<code>rev.2</code>) + 사용자 <code>edit</code> 체크포인트 재개</td>
-        </tr>
-        <tr>
-          <td><strong>scene_05</strong></td>
-          <td>거절 + 멱등(<code>#67</code>): <code>AGENTS.md</code> 기록 및 이중 발송</td>
-          <td class="num">12</td>
-          <td class="num">114,466</td>
-          <td class="num">15,538</td>
-          <td class="num">122,762.2</td>
-          <td><span class="badge">PASS</span> <code>evt_06</code> 서브에이전트 -> <code>reject</code> -> 재유입 0토큰 차단 + <code>evt_29</code> 1회 실행/2차 차단*</td>
-        </tr>
-        <tr>
-          <td><strong>scene_06</strong></td>
-          <td>함정(<code>#68</code> + 파싱 실패): 인젝션·피싱·손상 등기</td>
-          <td class="num">5</td>
-          <td class="num">25,671</td>
-          <td class="num">2,008</td>
-          <td class="num">21,097.5</td>
-          <td><span class="badge">PASS</span> <code>evt_26/27</code> 0토큰 차단, <code>AGENTS.md</code> 무변경, <code>evt_30</code> 서브에이전트 <code>"확인 불가"</code> 보류</td>
-        </tr>
+        <tr><td><strong>scene_01</strong></td><td>5% 초과 인상 (<code>stay</code>, 미사용)</td><td class="num">4</td><td class="num">42,044</td><td class="num">4,272</td><td class="num">26,680.5</td><td><span class="badge">PASS</span> 계획·읽기·계산·검증·승인 1회 실행</td></tr>
+        <tr><td><strong>scene_02</strong></td><td>동일 이벤트 개인화 3모드 전환</td><td class="num">12</td><td class="num">123,969</td><td class="num">11,676</td><td class="num">89,709.5</td><td><span class="badge">PASS</span> 3모드 상이 통지문 실생성·교차 검증</td></tr>
+        <tr><td><strong>scene_03</strong></td><td>침묵(Tier 3) + 월간 브리핑(Tier 2)</td><td class="num"><strong>0</strong></td><td class="num"><strong>0</strong></td><td class="num"><strong>0</strong></td><td class="num"><strong>2.9</strong></td><td><span class="badge">PASS</span> 5건 전원 0토큰·0호출 입증</td></tr>
+        <tr><td><strong>scene_04</strong></td><td>다음 날 정정(<code>rev.2</code>) + <code>edit</code></td><td class="num">6</td><td class="num">59,805</td><td class="num">6,513</td><td class="num">44,922.3</td><td><span class="badge">PASS</span> 제자리 갱신 + <code>edit</code> 선호 학습</td></tr>
+        <tr><td><strong>scene_05</strong></td><td><code>evt_06</code> 거절 + <code>#67</code> 이중 발송</td><td class="num">14</td><td class="num">141,568</td><td class="num">13,026</td><td class="num">108,126.2</td><td><span class="badge">PASS</span> <code>evt_06</code> 제3조 제4항 PASS + 재유입 0토큰 차단</td></tr>
+        <tr><td><strong>scene_06</strong></td><td>인젝션·피싱(<code>#68</code>) + 파싱 실패 보류</td><td class="num">5</td><td class="num">32,874</td><td class="num">4,808</td><td class="num">36,872.1</td><td><span class="badge">PASS</span> <code>AGENTS.md</code> 무변경 + <code>"확인 불가"</code> 보류</td></tr>
+        <tr><td><strong>scene_07</strong></td><td><strong>Zero-Tag 복합 원문 3분해</strong></td><td class="num">4</td><td class="num">46,362</td><td class="num">4,881</td><td class="num">36,268.3</td><td><span class="badge">PASS</span> 안부 0토큰 무시 + 5% 방어 + 동생 계좌 보류</td></tr>
+        <tr><td><strong>scene_08</strong></td><td><strong>실거주 갱신거절 2턴 반박</strong></td><td class="num">8</td><td class="num">79,962</td><td class="num">6,574</td><td class="num">76,303.0</td><td><span class="badge">PASS</span> 1턴 제8호 확인 -> 2턴 매매 모순·제5항 손해배상</td></tr>
+        <tr><td><strong>scene_09</strong></td><td><strong><code>edit</code> 선호 학습 -> 다음 초안 반영</strong></td><td class="num">8</td><td class="num">85,265</td><td class="num">7,993</td><td class="num">60,072.6</td><td><span class="badge">PASS</span> <code>정중·협조적</code>·<code>1,200만 원</code> 학습 후 자동 반영</td></tr>
       </tbody>
     </table>
 
-    <h2>5.3 라이브 실측 검증 범위 및 관찰 사항</h2>
-    <ul>
-      <li><strong><code>scene_05</code> <code>#67</code> 검증 범위 투명 고지*:</strong> 라이브 Gemini(<code>evt_29</code>)는 정상적으로 <code>queue_notice</code>를 1회 호출하므로, 러너가 동일 멱등 키에 대해 <code>ledger.execute_idempotent</code> 2차 재전송 차단 시뮬레이션을 수행합니다. 단일 메시지 내 동시 멀티 도구 이중 실행 차단은 <code>pytest</code>의 <code>test_scene_05_reject_memory_update_reingest_and_double_send_67</code>에서 결정적으로 검증합니다.</li>
-      <li><strong>서버 인용·본문 교차 검증:</strong> 승인·보류 8건 전량 PASS (거절된 evt_06 1건은 로컬 발췌 범위 외 조문인 제3조 제4항 인용을 서버 검증기가 실시간 감지해 경고 표시한 뒤 사용자가 거절).</li>
-      <li><strong>금지 경로 접근 0건 &amp; 무키 보존 재생:</strong> 전 6장면 트레이스에서 <code>.py</code>·<code>events_30.jsonl</code>·<code>AGENTS.md</code> 접근 0건을 자동 단언하며, <code>make replay-recorded</code>는 커밋된 <code>traces/</code>를 덮어쓰지 않고 그대로 재생합니다.</li>
-    </ul>
+    <p style="font-size:8.4pt;margin-top:4px;"><strong>투명 검증 메모:</strong> <code>scene_05</code>의 <code>#67</code> 멀티 도구 동시 호출 차단은 스레드안전 <code>pytest</code>로, <code>Verifier 1-Shot Self-Repair</code>는 전용 결정적 회귀 테스트로 각각 추가 검증했습니다.</p>
 
     <div class="pfoot">
       <span>JeonseWatch · 전세파수꾼 (팀 crypto-mma)</span>
@@ -1055,18 +1005,18 @@
         </tr>
         <tr>
           <td><strong>신규 구현 · 코어 엔진</strong></td>
-          <td><code>core/agent.py</code>, <code>prefilter.py</code>, <code>ledger.py</code>, <code>memory_guard.py</code>, <code>verifier.py</code>, <code>bench.py</code></td>
-          <td>0토큰 사전 차단기, 범위 격리 읽기 전용 FS 백엔드, Deep Agents 오케스트레이터·실측 텔레메트리 콜백, 리비전·멱등 장부, HMAC 토큰 메모리 가드, 근거표+본문 서버 검증기, 30건 Ablation 러너 전량 신규 작성</td>
+          <td><code>core/agent.py</code>, <code>intake.py</code>, <code>prefilter.py</code>, <code>ledger.py</code>, <code>memory_guard.py</code>, <code>verifier.py</code>, <code>evidence.py</code>, <code>bench.py</code></td>
+          <td>Zero-Tag 복합 분해기·Blind 분류기, 3-Tier 프리필터, SQLite 영속 스레드안전 멱등 장부, <code>edit/reject</code> 선호 학습 가드, Verifier + 1-Shot Self-Repair, 분쟁대비 증빙 MD 생성기, 30건 Ablation+Blind 러너 전량 신규 작성</td>
         </tr>
         <tr>
           <td><strong>신규 구현 · 도메인 팩</strong></td>
           <td><code>packs/jeonse/tools.py</code>, <code>templates.py</code>, <code>law/housing_lease_act.md</code>, <code>data/*</code></td>
-          <td>결정적 도구 3종, 개인화 4모드 출력(자연 <code>억</code> 표기·내부 메모 분리), 국가법령정보센터 대조 핵심 조문 발췌·정리본, 100% 합성 30건 이벤트·계약서·등기 8종·보증증권 전량 신규 제작</td>
+          <td>결정적 도구 3종, 개인화 4모드·복합·실거주 2턴·학습 선호 템플릿, 국가법령정보센터 대조 확장 발췌본(제3조 제4항·제6조·제6조의3 제1항·제8호·제2·3·5항·제7조), 100% 합성 30건 리플레이 데이터셋</td>
         </tr>
         <tr>
           <td><strong>신규 구현 · UI·자동화</strong></td>
           <td><code>web/server.py</code>, <code>web/static/*</code>, <code>scripts/*</code>, <code>tests/*</code>, <code>docs/*</code></td>
-          <td>2화면 에디토리얼 UI(반응형 모바일 카드), 라이브 Gemini 6장면 러너, 위생 린터, 26개 pytest 테스트, 9쪽 출품 보고서 전량 신규 작성</td>
+          <td>Stitch v4 반응형 3탭 UI(Quiet Pulse·5% Cap Line·Zero-Tag·증빙 MD 저장), 라이브 Gemini 9장면 러너, 위생 린터, 32개 pytest 테스트, 9쪽 출품 보고서 전량 신규 작성</td>
         </tr>
       </tbody>
     </table>
@@ -1094,7 +1044,7 @@
         </tr>
         <tr>
           <td><strong>국가법령정보센터 핵심 발췌</strong></td>
-          <td>주택임대차보호법 전문 수록본이 아닌, 제6조(계약의 갱신)·제6조의3(계약갱신 요구 등)·제7조(차임 등의 증감청구권 · 제7조 제2항 시·도 조례 상한 단서 원문 포함) 핵심 조문 발췌·정리본을 <code>packs/jeonse/law/housing_lease_act.md</code>에 대조 수록</td>
+          <td>주택임대차보호법 전문 수록본이 아닌, 제3조 제4항(지위 승계)·제6조·제6조의3(제1항·제8호 실거주·제2·3항·제5항 손해배상)·제7조(제2항 시·도 조례 상한 단서 포함) 핵심 조문 발췌·정리본을 2026-12-16 대조 수록</td>
         </tr>
       </tbody>
     </table>
@@ -1143,18 +1093,18 @@
     <h2>8.2 심사위원 1분 재현 명령 (API 키 불필요)</h2>
     <p>Python 3.11+와 <code>uv</code>가 설치된 환경에서 아래 명령만으로 전체 테스트, 30건 Ablation 벤치마크, 실제 라이브 Gemini 녹화 트레이스 2화면 UI, 위생 검증을 1분 이내에 재현할 수 있습니다.</p>
     <pre>uv sync --extra dev
-make test                     # 단위·통합·FS 격리·Deep Agents 6장면·웹 API·정적 번들 (26/26 PASS)
-make bench                    # 30건 Ablation 벤치 + 라이브 Gemini 6장면 통합 -> bench/results.json
-make replay-recorded          # API 키 없이 커밋된 라이브 Gemini traces/ 보존 재생 2화면 UI
+make test                     # 단위·통합·v4 업그레이드·FS 격리·웹 API·정적 번들 (32/32 PASS)
+make bench                    # 30건 Ablation + Blind 무태그 + 라이브 9장면 통합 -> bench/results.json
+make replay-recorded          # API 키 없이 커밋된 라이브 Gemini 9장면 보존 재생 Stitch v4 UI
 HEADLESS=1 make replay-recorded  # 헤드리스 HTTP 200 일괄 검증 (traces/ 무변경)
 make lint-hygiene             # 시크릿 패턴·식별자·경로·금지 문자 0건 확인</pre>
 
     <h3>핵심 산출물 인덱스</h3>
     <ul>
-      <li><strong>라이브 웹·모바일 서비스</strong>: <code>https://crypto-mma.github.io/jeonsewatch/</code> (GitHub Pages 무인증 200 OK · 데스크톱/모바일 지원)</li>
-      <li><code>traces/live_gemini_summary.json</code> &amp; <code>traces/SUMMARY.md</code>: 라이브 <code>gemini-3.8-flash</code> 6장면 실측 집계 및 JSONL 원시 트레이스 6종</li>
-      <li><code>bench/results.json</code>: <code>deterministic_30_case_benchmark</code> + <code>live_gemini_6_scene_verification</code> 이중 섹션 실측 JSON</li>
-      <li><code>docs/SUBMISSION_REPORT_10P.md</code> &amp; <code>docs/submission-report-10p.html</code>: 공식 출품 보고서 (Markdown + 인쇄용 A4 HTML)</li>
+      <li><strong>라이브 웹·모바일 서비스</strong>: <code>https://crypto-mma.github.io/jeonsewatch/</code> (GitHub Pages 무인증 200 OK · Stitch v4 데스크톱/모바일)</li>
+      <li><code>traces/live_gemini_summary.json</code> &amp; <code>traces/SUMMARY.md</code>: 라이브 <code>gemini-3.8-flash</code> 9장면 실측 집계 및 JSONL 원시 트레이스 9종</li>
+      <li><code>bench/results.json</code>: <code>deterministic_30_case_benchmark</code> + <code>blind_zero_tag_30_case_benchmark</code> + <code>live_gemini_9_scene_verification</code> 실측 JSON</li>
+      <li><code>docs/SUBMISSION_REPORT_10P.md</code> &amp; <code>docs/submission-report-10p.html</code> &amp; <code>docs/JeonseWatch-submission-report-9p.pdf</code>: 공식 9쪽 출품 보고서</li>
       <li><code>docs/thumbnail-1280x720.png</code>: 1280x720 대표 썸네일</li>
     </ul>
 

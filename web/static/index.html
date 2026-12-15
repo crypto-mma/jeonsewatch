@@ -3,204 +3,685 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-  <meta name="theme-color" content="#F3F4F2" />
-  <meta name="description" content="전세파수꾼(JeonseWatch) - 평온한 23개월은 0토큰으로 침묵하고, 손해 보는 하루에만 근거 검증된 대응 초안을 준비하는 전세 계약 감시 에이전트" />
-  <title>전세파수꾼 (JeonseWatch)</title>
+  <meta name="theme-color" content="#1B3B6F" />
+  <meta name="description" content="전세파수꾼(JeonseWatch) v4 - 24개월 침묵-깨어남 아키텍처로 평온한 날은 0토큰 침묵하고, 위험한 순간에만 근거 검증된 대응 초안을 준비하는 전세 보호 에이전트" />
+  <title>전세파수꾼 (JeonseWatch) - 보증금 보호 대시보드</title>
   <link rel="icon" href="data:," />
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable.min.css" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
-<body>
-  <header class="top">
-    <span class="brand">전세파수꾼</span>
-    <nav class="nav" aria-label="화면 전환">
-      <a href="#s1" id="n1" aria-current="page">승인 화면</a>
-      <a href="#s2" id="n2">24개월 기록</a>
-    </nav>
+<body class="jw-body keep-all">
+  <!-- 1. Sticky Top Navigation Bar -->
+  <header class="top-nav">
+    <div class="top-nav-inner">
+      <a class="brand-link" href="#alerts" data-tab="alerts">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+        </span>
+        <span class="brand-name">전세파수꾼</span>
+      </a>
+
+      <nav class="desktop-tabs" aria-label="주 화면 전환">
+        <button type="button" class="nav-tab active" data-tab="alerts" aria-current="page">
+          <span>대응 알림</span>
+          <span class="nav-badge" id="nav-alert-count">1</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="timeline">
+          <span>24개월 타임라인</span>
+        </button>
+        <button type="button" class="nav-tab" data-tab="contract">
+          <span>내 계약</span>
+        </button>
+      </nav>
+
+      <div class="top-right">
+        <div class="live-status-pill" id="live-status-pill">
+          <span class="pulse-dot emerald" aria-hidden="true"></span>
+          <span class="status-desktop tabular-nums">보증금 3억 원 감시 중 · 만기 D-120</span>
+          <span class="status-mobile tabular-nums">3억 보호 중 · D-120</span>
+        </div>
+        <button type="button" class="icon-btn" id="btn-top-evidence" title="분쟁대비 증빙 MD 저장" aria-label="분쟁대비 증빙 MD 저장">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="7 10 12 15 17 10"/>
+            <line x1="12" y1="15" x2="12" y2="3"/>
+          </svg>
+        </button>
+      </div>
+    </div>
   </header>
 
-  <!-- SCREEN 1: APPROVAL & EVIDENCE SHEET (1440x900 single-viewport + 390x844 mobile) -->
-  <main id="s1" class="s1">
-    <div class="left">
-      <section class="s-event">
-        <div class="evhead">
-          <span class="h" id="ev-heading">집주인 문자 · 만기 4개월 전</span>
-          <span class="lbl" id="ev-meta">합성 데이터</span>
-        </div>
-        <p class="quote" id="ev-quote">불러오는 중...</p>
-      </section>
-
-      <section class="s-switch sw">
-        <span class="lbl">목표</span>
-        <div class="seg" role="group" aria-label="목표">
-          <button type="button" data-mode="stay_unused" aria-pressed="true">
-            <span class="long">계속 살기</span><span class="short">살기</span>
-          </button>
-          <button type="button" data-mode="move_out" aria-pressed="false">
-            <span class="long">이사 나가기</span><span class="short">이사</span>
-          </button>
-          <button type="button" data-mode="stay_used" aria-pressed="false">
-            <span class="long">갱신요구권 이미 1회 사용</span><span class="short">1회 사용</span>
-          </button>
-        </div>
-      </section>
-
-      <section class="s-steps">
-        <details open id="steps-details">
-          <summary class="h" id="steps-summary" style="list-style:none">에이전트가 한 일 · 6단계</summary>
-          <table class="steps">
-            <tbody id="steps-tbody"></tbody>
-          </table>
-        </details>
-      </section>
-
-      <section class="s-evid">
-        <div class="evhead">
-          <span class="h">근거표</span>
-          <span class="lbl" id="verifier-summary">서버 검증 대기</span>
-        </div>
-        <table class="ev">
-          <thead>
-            <tr>
-              <th>근거</th>
-              <th class="src">출처</th>
-              <th class="v">값</th>
-              <th>검증</th>
-            </tr>
-          </thead>
-          <tbody id="ev-tbody"></tbody>
-        </table>
-        <p class="note">지역 조례로 상한이 더 낮을 수 있습니다. 행을 클릭하면 원문 출처를 펼칩니다.</p>
-      </section>
-    </div>
-
-    <div class="right">
-      <article class="paper" id="paper-sheet" aria-label="통지문 초안">
-        <div class="phead">
-          <span class="h" style="margin:0">통지문 초안</span>
-          <button type="button" class="copy" id="copy-btn">복사</button>
-        </div>
-        <div class="row"><span>수신</span><span id="p-to">임대인 귀하</span></div>
-        <div class="row"><span>발신</span><span id="p-from">임차인</span></div>
-        <h2 class="ptitle" id="ptitle">계약 갱신 요구와 보증금 증액 상한 안내</h2>
-        <div class="pbody" id="pbody"></div>
-
-        <!-- Inline amount/text editor revealed when user clicks 금액 수정 edit -->
-        <div class="inline-edit" id="edit-box" hidden>
-          <div class="edit-row">
-            <label for="edit-amount" class="lbl">제안 증액 금액 (원)</label>
-            <input type="number" id="edit-amount" step="1000000" min="0" value="15000000" />
-          </div>
-          <p class="brick edit-warn" id="edit-warn" hidden>법정 5% 상한(15,000,000원)을 넘습니다. 사람 결정으로 진행할 수 있습니다.</p>
-          <textarea id="edit-textarea" rows="3"></textarea>
-          <div class="edit-actions">
-            <button type="button" class="b ed" id="confirm-edit-btn">수정 반영 승인</button>
-            <button type="button" class="b rj" id="cancel-edit-btn">취소</button>
-          </div>
-        </div>
-
-        <!-- Inline reject reason revealed when user clicks 거절 reject -->
-        <div class="inline-reject" id="reject-box" hidden>
-          <label for="reject-reason" class="lbl">거절 사유 (선택 · 거절 규칙으로 기록)</label>
-          <input type="text" id="reject-reason" placeholder="예: 직접 통화 후 결정, 이 유형은 알리지 마" />
-          <div class="edit-actions">
-            <button type="button" class="b ed" id="confirm-reject-btn">거절 확정</button>
-            <button type="button" class="b rj" id="cancel-reject-btn">취소</button>
-          </div>
-        </div>
-
-        <p class="todo" id="ptodo"></p>
-      </article>
-
-      <div class="internal-note" id="internal-notes-box" hidden>
-        <div class="lbl">임차인 내부 참고 (임대인 발송 본문 제외)</div>
-        <div id="internal-notes-body"></div>
-      </div>
-
-      <div class="bar" id="decision-bar">
-        <button type="button" class="b ap" id="btn-approve">승인</button>
-        <button type="button" class="b ed" id="btn-edit">금액 수정</button>
-        <button type="button" class="b rj" id="btn-reject">거절</button>
-      </div>
-      <div class="status-line" id="decision-status" hidden></div>
-      <p class="disc" id="disc-text">본 초안은 법률 자문이 아니며 사용자 승인 전 외부로 발송되지 않습니다. 가압류·복합 권리 분쟁 시 전문가 확인을 권고합니다.</p>
-    </div>
-  </main>
-
-  <!-- SCREEN 2: 24-MONTH TIMELINE & SILENCE LOG (1440x900 + 390x844 mobile) -->
-  <main id="s2" class="s2" hidden>
-    <div class="filters" role="group" aria-label="필터">
-      <button type="button" class="chip" data-f="all" aria-pressed="true">전체<b id="cnt-all">30</b></button>
-      <button type="button" class="chip" data-f="int" aria-pressed="false">개입<b id="cnt-int">9</b></button>
-      <button type="button" class="chip" data-f="sil" aria-pressed="false">0토큰 침묵<b id="cnt-sil">16</b></button>
-      <button type="button" class="chip" data-f="trap" aria-pressed="false">함정 차단<b id="cnt-trap">5</b></button>
-      <span class="lbl span" id="s2-span">계약 24개월 · 리플레이 30건 · 합성 데이터</span>
-    </div>
-
-    <div class="grid2">
-      <section class="board">
-        <div class="evhead">
-          <span class="h">24개월 타임라인 <span class="lbl" style="font-weight:400">실제 리플레이 날짜 기준 월 배치</span></span>
-          <span class="legend">
-            <span class="mk int"><i></i> 개입</span>
-            <span class="mk sil"><i></i> 침묵</span>
-            <span class="mk trap"><i></i> 함정 차단</span>
+  <!-- ==================== TAB 1: 대응 알림 (HOME / APPROVAL SHEET) ==================== -->
+  <main id="tab-alerts" class="page-wrap">
+    <!-- 2. Hero Card: 3-Channel Live Strip + Quiet Pulse Rail + Headline & 5% Cap Line Bar -->
+    <section class="card hero-card">
+      <!-- 2A. 3-Channel Live Autonomous Watch Sensor Strip -->
+      <div class="sensor-strip">
+        <div class="sensor-pills">
+          <span class="sensor-pill safe" id="sensor-registry">
+            <span class="dot emerald"></span>
+            <span class="tabular-nums">등기부등본 정상 · 0토큰</span>
+          </span>
+          <span class="sensor-pill safe" id="sensor-calendar">
+            <span class="dot emerald"></span>
+            <span class="tabular-nums">만기 일정 D-120 정상</span>
+          </span>
+          <span class="sensor-pill alert" id="sensor-sms">
+            <span class="pulse-dot crimson"></span>
+            <span id="sensor-sms-label">임대인 문자 방금 감지</span>
           </span>
         </div>
-        <div class="tl" id="tl"></div>
-        <div class="sel" id="sel"></div>
-      </section>
-
-      <aside class="sum" aria-label="30건 가드 비교 요약">
-        <div class="h">30건 가드 비교 벤치마크</div>
-        <p class="sub-lbl" id="det-mode-label">동일 엔진 가드 OFF vs ON · 30건</p>
-        <dl>
-          <div><dt>0호출 차단 이벤트</dt><dd id="sum-zero">-</dd></div>
-          <div><dt>Deep Agent 호출 이벤트</dt><dd id="sum-called">-</dd></div>
-          <div><dt>대조군(30건) 대비 호출 절감</dt><dd id="sum-reduction">-</dd></div>
-          <div><dt>서버 근거 검증 통과</dt><dd id="sum-citations">-</dd></div>
-        </dl>
-      </aside>
-    </div>
-
-    <section class="log live-box" id="live-gemini-section" hidden>
-      <div class="evhead">
-        <span class="h">실제 라이브 Gemini 6장면 검증 (토큰 실측)</span>
-        <span class="lbl" id="live-gemini-meta"></span>
+        <span class="sensor-caption">자율 감시 3채널 가동 중</span>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>장면</th>
-            <th>실행 방식</th>
-            <th class="num">입력 토큰</th>
-            <th class="num">출력 토큰</th>
-            <th class="num">지연(ms)</th>
-            <th>검증 결과</th>
-          </tr>
-        </thead>
-        <tbody id="live-gemini-tbody"></tbody>
-      </table>
+
+      <!-- 2B. 24개월 침묵-깨어남 파형 (Quiet Pulse) Mini Rail -->
+      <div class="quiet-pulse-box">
+        <div class="qp-header">
+          <div class="qp-title-group">
+            <div class="qp-title-row">
+              <span class="qp-title">24개월 침묵-깨어남 파형 (Quiet Pulse)</span>
+              <span class="pill-navy-soft">0토큰 침묵 아키텍처</span>
+            </div>
+            <p class="qp-subtitle" id="qp-subtitle">
+              20개월간 16건은 0토큰으로 조용히 넘겼고, 위험한 순간에만 깨워드렸습니다
+            </p>
+          </div>
+          <div class="qp-switcher" role="group" aria-label="파형 시나리오 전환">
+            <button type="button" class="qp-btn" data-pulse="quiet">평온한 날 · 0토큰 침묵</button>
+            <button type="button" class="qp-btn" data-pulse="scam">사칭 함정 차단</button>
+            <button type="button" class="qp-btn active" data-pulse="hike">20개월차 인상 요구 · 개입</button>
+          </div>
+        </div>
+
+        <div class="qp-rail-card">
+          <svg class="qp-svg" id="hero-qp-svg" viewBox="0 0 960 64" preserveAspectRatio="none" aria-label="24개월 침묵-깨어남 파형">
+            <line x1="0" y1="36" x2="960" y2="36" stroke="#c3c6d7" stroke-width="1" stroke-dasharray="3 3" />
+            <!-- Quiet flatline segments -->
+            <path d="M 0 36 L 90 36 L 100 54 L 110 36 L 200 36 L 210 54 L 220 36 L 340 36 L 350 54 L 360 36 L 510 36 L 520 54 L 530 36 L 660 36 L 670 54 L 680 36 L 775 36" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+            <!-- 5 Downward Crimson Trap Shield Notches -->
+            <g id="qp-trap-spikes" stroke="#D92D20" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M 95 36 L 100 56 L 105 36" />
+              <path d="M 205 36 L 210 56 L 215 36" />
+              <path d="M 345 36 L 350 56 L 355 36" />
+              <path d="M 515 36 L 520 56 L 525 36" />
+              <path d="M 665 36 L 670 56 L 675 36" />
+            </g>
+            <!-- Active Upward Deep Guardian Navy Peak at 20개월차 -->
+            <g id="qp-active-peak">
+              <path d="M 775 36 L 790 36 L 800 10 L 812 36 L 960 36" fill="none" stroke="#1B3B6F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+              <circle cx="800" cy="10" r="4.5" fill="#1B3B6F" />
+              <circle cx="800" cy="10" r="8.5" fill="none" stroke="#1B3B6F" stroke-width="2" opacity="0.35" />
+            </g>
+            <!-- Highlight Ring for Quiet or Scam Mode -->
+            <circle id="qp-quiet-focus" cx="435" cy="36" r="7" fill="#0F9D6E" opacity="0" />
+            <circle id="qp-scam-focus" cx="520" cy="54" r="7" fill="#D92D20" opacity="0" />
+          </svg>
+          <!-- Dedicated label row BELOW SVG so labels NEVER collide with trap spikes -->
+          <div class="qp-labels tabular-nums">
+            <span>1개월</span>
+            <span>6개월</span>
+            <span>12개월</span>
+            <span>18개월</span>
+            <span class="qp-label-active" id="qp-focus-label">20개월차 (현재 개입)</span>
+            <span>24개월</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 2C. Hero Headline & Single Proportional Legal 5% Cap Line Bar -->
+      <div class="hero-main-grid">
+        <div class="hero-left">
+          <div class="hero-eyebrow crimson" id="hero-eyebrow">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/>
+              <line x1="12" y1="9" x2="12" y2="13"/>
+              <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+            <span id="hero-eyebrow-text">만기 4개월 전 · 상한 초과 감지</span>
+          </div>
+          <h1 class="hero-headline keep-all" id="hero-headline">
+            집주인이 3,000만 원 인상을 요구했어요
+          </h1>
+          <p class="hero-sub keep-all" id="hero-subtitle">
+            법정 5% 상한(1,500만 원)을 초과해 갱신요구권으로 바로 방어할 수 있습니다.
+          </p>
+        </div>
+
+        <div class="cap-card" id="cap-card">
+          <div class="cap-card-head">
+            <span class="cap-card-title">보증금 법정 상한선 비교</span>
+            <span class="cap-defense-pill tabular-nums" id="cap-defense-pill">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              </svg>
+              <span id="cap-defense-text">1,500만 원 절감 방어</span>
+            </span>
+          </div>
+
+          <div class="cap-bar-meta tabular-nums">
+            <span class="muted">기존 3억 원</span>
+            <span class="crimson-strong" id="cap-req-label">요구 3억 3,000만 원 (+3,000만)</span>
+          </div>
+
+          <div class="cap-bar-stage">
+            <div class="cap-bar-track" id="cap-bar-track">
+              <div class="cap-seg base tabular-nums" id="cap-seg-base" style="width: 72%;">기존 3억 원</div>
+              <div class="cap-seg allowed tabular-nums" id="cap-seg-allowed" style="width: 14%;">+5%</div>
+              <div class="cap-seg excess hatched-crimson tabular-nums" id="cap-seg-excess" style="width: 14%;">초과 차단</div>
+            </div>
+            <div class="cap-marker" id="cap-marker" style="left: 86%;">
+              <div class="cap-marker-line"></div>
+              <span class="cap-marker-pill tabular-nums" id="cap-marker-pill">법정 5% 상한 3억 1,500만 원</span>
+            </div>
+          </div>
+
+          <div class="cap-bar-foot tabular-nums">
+            <span class="muted">법정 허용: <strong class="navy" id="cap-allow-foot">+1,500만 원</strong></span>
+            <span class="crimson-strong" id="cap-excess-foot">불법 초과: +1,500만 원 방어</span>
+          </div>
+        </div>
+      </div>
     </section>
 
-    <section class="log">
-      <div class="evhead">
-        <span class="h">정정·거절·차단 로그</span>
-        <span class="lbl" id="bench-compact"></span>
+    <!-- 3. Interactive Goal Switcher Bar -->
+    <section class="card goal-bar">
+      <div class="goal-bar-label">
+        <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/>
+          <line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/>
+          <line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/>
+          <line x1="1" y1="14" x2="7" y2="14"/><line x1="9" y1="8" x2="15" y2="8"/><line x1="17" y1="16" x2="23" y2="16"/>
+        </svg>
+        <span>내 상황 선택</span>
       </div>
-      <table>
-        <thead>
-          <tr>
-            <th>월</th>
-            <th>결정</th>
-            <th>이벤트</th>
-            <th>바뀐 것</th>
-          </tr>
-        </thead>
-        <tbody id="log-tbody"></tbody>
-      </table>
+      <div class="goal-seg" role="group" aria-label="내 상황 선택">
+        <button type="button" class="goal-btn active" data-mode="stay_unused" aria-pressed="true">
+          <svg class="goal-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            <path d="m9 12 2 2 4-4"/>
+          </svg>
+          <span class="lbl-desktop">계속 살기 (갱신요구권)</span>
+          <span class="lbl-mobile">계속 살기</span>
+        </button>
+        <button type="button" class="goal-btn" data-mode="move_out" aria-pressed="false">
+          <svg class="goal-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/>
+            <circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>
+          </svg>
+          <span class="lbl-desktop">이사 나가기 (퇴거·반환)</span>
+          <span class="lbl-mobile">이사 나가기</span>
+        </button>
+        <button type="button" class="goal-btn" data-mode="stay_used" aria-pressed="false">
+          <svg class="goal-ico" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+          </svg>
+          <span class="lbl-desktop">갱신권 이미 1회 사용</span>
+          <span class="lbl-mobile">갱신권 사용</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- 4. Main Two-Column Workspace (5:7 split) -->
+    <section class="workspace-grid">
+      <!-- Left Column (5 cols) -->
+      <div class="ws-left">
+        <!-- Incoming Message Card -->
+        <article class="card sms-card">
+          <div class="card-head-row">
+            <div class="sender-wrap">
+              <span class="avatar-circle" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
+                </svg>
+              </span>
+              <div>
+                <p class="sender-title" id="ev-heading">임대인 · 방금 전</p>
+                <p class="sender-sub" id="ev-meta">수신된 문자 메시지 · 합성 데이터</p>
+              </div>
+            </div>
+            <span class="pill-muted">원문</span>
+          </div>
+          <div class="sms-bubble">
+            <p id="ev-quote" class="keep-all">"김가상 님, 만기 다가오는데 주변 시세가 많이 올라서 이번 갱신 때는 보증금 3천만 원 올려서 3억 3천만 원으로 맞추면 좋겠습니다."</p>
+          </div>
+        </article>
+
+        <!-- Zero-Tag Landlord SMS Direct Tester Card -->
+        <article class="card zero-tag-card">
+          <div class="zt-head">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#1B3B6F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 3h6"/><path d="M10 3v5.17a2 2 0 0 1-.59 1.41L4.6 14.4A2 2 0 0 0 6 17.8h12a2 2 0 0 0 1.4-3.4l-4.81-4.82A2 2 0 0 1 14 8.17V3"/>
+            </svg>
+            <h3>내 집주인 문자 직접 시험하기 (Zero-Tag)</h3>
+          </div>
+          <textarea id="zero-tag-input" class="zt-textarea" rows="2" placeholder="집주인에게 받은 문자 원문을 태그 없이 그대로 붙여넣으세요..."></textarea>
+          <div class="zt-controls">
+            <div class="zt-chips">
+              <button type="button" class="sample-chip" data-sample="김가상 님 추석 잘 보내셨나요? 이번 갱신 때 보증금 3천만 원 올려서 3억 3천만 원으로 맞추고, 제 동생 명의 청파은행 999-000-888888 계좌로 보내주세요.">
+                안부+인상+계좌변경 복합
+              </button>
+              <button type="button" class="sample-chip" data-sample="아들이 들어가 살 예정이라 이번 계약 갱신이 어렵습니다. 만기일에 맞춰 비워주세요.">
+                실거주 갱신거절 반박
+              </button>
+              <button type="button" class="sample-chip danger" data-sample="[국토부] 전세보증금 확정일자 재등록 필요. 아래 링크에서 본인인증 하세요: http://bit.ly/fake-jeonse">
+                가짜 확정일자 피싱
+              </button>
+            </div>
+            <button type="button" class="btn-navy sm" id="zero-tag-submit">분석하기</button>
+          </div>
+
+          <!-- Decomposed Sub-Issues Output -->
+          <div class="sub-issues-box" id="sub-issues-box" hidden>
+            <div class="sub-issues-title">복합 원문 자동 분해 결과 (Zero-Tag)</div>
+            <ul class="sub-issues-list" id="sub-issues-list"></ul>
+            <button type="button" class="btn-outline-navy full" id="actual-res-turn2-btn" hidden>
+              2턴 집주인 회피 답변 이어보기 ("매매나 새 세입자를 구할 수도...")
+            </button>
+          </div>
+        </article>
+
+        <!-- AI Trust & Citation Verification Card -->
+        <article class="card verify-card">
+          <div class="verify-head">
+            <span class="verify-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+              </svg>
+            </span>
+            <h2 class="verify-title" id="verifier-summary">서버 근거 검증 6/6 통과</h2>
+          </div>
+
+          <div class="verify-checks" id="verify-checks"></div>
+
+          <div class="citation-details" id="citation-details" hidden>
+            <div class="citation-list" id="citation-list"></div>
+          </div>
+
+          <button type="button" class="btn-expand" id="toggle-citations-btn" aria-expanded="false">
+            <span id="toggle-citations-text">계약서 원문·법령 상세 보기 (6건)</span>
+            <svg id="toggle-citations-icon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+        </article>
+      </div>
+
+      <!-- Right Column (7 cols): Actionable Reply Card -->
+      <div class="ws-right">
+        <article class="card reply-card" id="paper-sheet" aria-label="바로 보낼 회신 초안">
+          <div class="reply-header">
+            <div class="reply-title-group">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#1B3B6F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+              <h2 id="ptitle">바로 보낼 회신 초안</h2>
+            </div>
+            <div class="reply-head-actions">
+              <button type="button" class="btn-ghost-sm" id="copy-btn">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+                </svg>
+                <span id="copy-label">복사</span>
+              </button>
+              <button type="button" class="btn-ghost-sm" id="btn-evidence-md">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/>
+                </svg>
+                <span>증빙 MD 저장</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="reply-meta-strip">
+            <span id="p-to">수신: 박가상 임대인 귀하</span>
+            <span class="meta-sep">·</span>
+            <span id="p-from">발신: 김가상 임차인</span>
+          </div>
+
+          <div class="draft-box keep-all" id="pbody"></div>
+
+          <!-- Learned preference badge & internal notes -->
+          <div class="learned-pref-banner" id="learned-pref-banner" hidden></div>
+          <div class="internal-note" id="internal-notes-box" hidden>
+            <div class="internal-note-lbl">임차인 내부 참고 (임대인 발송 본문 제외)</div>
+            <div id="internal-notes-body"></div>
+          </div>
+
+          <!-- Deadline Pill -->
+          <div class="deadline-row">
+            <span class="deadline-pill tabular-nums" id="ptodo-pill">
+              <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="#1B3B6F" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/>
+              </svg>
+              <span id="ptodo">2027년 3월 14일까지 발송 권장</span>
+            </span>
+          </div>
+
+          <!-- Non-clipping Inline Edit Drawer -->
+          <div class="drawer-box" id="edit-box" hidden>
+            <div class="drawer-head">금액·어조 수정 (AGENTS.md 선호 자동 학습)</div>
+            <div class="edit-grid">
+              <label class="field-label">
+                <span>제안 증액 금액 (원)</span>
+                <input type="number" id="edit-amount" step="1000000" min="0" value="12000000" class="field-input tabular-nums" />
+              </label>
+              <label class="field-label">
+                <span>선호 어조 학습</span>
+                <select id="edit-tone" class="field-input">
+                  <option value="정중·협조적">정중·협조적 (원만한 합의 제안)</option>
+                  <option value="단호·법령 중심">단호·법령 중심 (법정 상한 고지)</option>
+                </select>
+              </label>
+            </div>
+            <p class="edit-warn" id="edit-warn" hidden>법정 5% 상한(1,500만 원)을 넘습니다. 사람 결정으로 진행할 수 있습니다.</p>
+            <textarea id="edit-textarea" class="zt-textarea" rows="4"></textarea>
+            <div class="drawer-actions">
+              <button type="button" class="btn-navy sm" id="confirm-edit-btn">수정·선호 학습 승인</button>
+              <button type="button" class="btn-ghost-sm" id="cancel-edit-btn">취소</button>
+            </div>
+          </div>
+
+          <!-- Non-clipping Inline Reject Drawer -->
+          <div class="drawer-box danger" id="reject-box" hidden>
+            <div class="drawer-head">거절 사유 (AGENTS.md 거절 규칙으로 저장 및 재유입 차단)</div>
+            <input type="text" id="reject-reason" class="field-input" placeholder="예: 직접 통화 후 결정, 이 유형은 알리지 마" />
+            <div class="drawer-actions">
+              <button type="button" class="btn-crimson sm" id="confirm-reject-btn">거절 확정·규칙 저장</button>
+              <button type="button" class="btn-ghost-sm" id="cancel-reject-btn">취소</button>
+            </div>
+          </div>
+
+          <!-- Desktop Decision Action Bar -->
+          <div class="decision-bar" id="decision-bar">
+            <button type="button" class="btn-navy primary-cta" id="btn-approve">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+              </svg>
+              <span id="approve-btn-text">승인하고 발송 대기</span>
+            </button>
+            <button type="button" class="btn-outline" id="btn-edit">금액 수정</button>
+            <button type="button" class="btn-text-danger" id="btn-reject">거절</button>
+          </div>
+
+          <div class="decision-status" id="decision-status" hidden></div>
+
+          <div class="lock-caption">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+            </svg>
+            <span id="disc-text">사용자 승인 전에는 절대 외부로 발송되지 않습니다. 본 초안은 법률 자문이 아닙니다.</span>
+          </div>
+        </article>
+      </div>
     </section>
   </main>
+
+  <!-- ==================== TAB 2: 24개월 타임라인 ==================== -->
+  <main id="tab-timeline" class="page-wrap" hidden>
+    <div class="tl-page-head">
+      <div>
+        <span class="pill-navy-soft">24개월 침묵 분석 · Blind 30건 검증 · 실제 라이브 Gemini</span>
+        <h1 class="page-h1">24개월 보호 타임라인 및 침묵 분석</h1>
+      </div>
+      <div class="tl-sync-note" id="live-gemini-meta">실제 라이브 Gemini 검증 연결됨</div>
+    </div>
+
+    <!-- 1. Top 4-Card KPI Strip -->
+    <section class="kpi-grid">
+      <div class="card kpi-card">
+        <div class="kpi-top">
+          <span>0토큰 자동 침묵</span>
+          <span class="kpi-ico navy-soft">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/><line x1="1" y1="1" x2="23" y2="23"/>
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-val tabular-nums" id="kpi-zero">19 / 30건</div>
+        <p class="kpi-sub">평온한 날엔 LLM 호출 0회</p>
+      </div>
+
+      <div class="card kpi-card">
+        <div class="kpi-top">
+          <span>LLM 호출 절감 (Blind 동일)</span>
+          <span class="kpi-ico emerald-soft">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <polyline points="23 18 13.5 8.5 8.5 13.5 1 6"/><polyline points="17 18 23 18 23 12"/>
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-val emerald tabular-nums" id="kpi-reduction">-63.3%</div>
+        <p class="kpi-sub" id="kpi-reduction-sub">대조군 30회 대비 11회 · Blind 무태그 100%</p>
+      </div>
+
+      <div class="card kpi-card">
+        <div class="kpi-top">
+          <span>함정·사칭 차단</span>
+          <span class="kpi-ico crimson-soft">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-val tabular-nums" id="kpi-traps">5 / 5건</div>
+        <p class="kpi-sub">인젝션·피싱·#67 이중발송·파싱오류 방어</p>
+      </div>
+
+      <div class="card kpi-card">
+        <div class="kpi-top">
+          <span>실제 라이브 Gemini 검증</span>
+          <span class="kpi-ico emerald-soft">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+          </span>
+        </div>
+        <div class="kpi-val tabular-nums" id="kpi-live">9 / 9 통과</div>
+        <p class="kpi-sub tabular-nums" id="kpi-live-sub">금지 경로 접근 0건 · Verifier 100%</p>
+      </div>
+    </section>
+
+    <!-- 2. Interactive 24-Month Visual Timeline + Quiet Pulse + Tyri 3-Tier Filter -->
+    <section class="card tl-board-card">
+      <div class="tl-board-head">
+        <div>
+          <h2 class="card-h2">24개월 보증금 보호 타임라인 (3-Tier 알림 위계)</h2>
+          <p class="muted-sm">계약 시작일부터 만기까지 30개 이벤트를 즉시 개입 · 월간 1줄 브리핑 · 0토큰 침묵 · 함정 차단으로 자동 분류합니다.</p>
+        </div>
+        <div class="filter-pills" id="timeline-filters" role="group" aria-label="타임라인 필터">
+          <button type="button" class="filter-btn active" data-f="all">전체 <b id="cnt-all">30</b></button>
+          <button type="button" class="filter-btn" data-f="tier1"><i class="dot navy"></i> 즉시 개입 <b id="cnt-int">9</b></button>
+          <button type="button" class="filter-btn" data-f="tier2"><i class="dot emerald"></i> 월간 1줄 브리핑 <b id="cnt-digest">3</b></button>
+          <button type="button" class="filter-btn" data-f="tier3"><i class="dot slate"></i> 0토큰 침묵 <b id="cnt-sil">13</b></button>
+          <button type="button" class="filter-btn" data-f="trap"><i class="dot crimson"></i> 함정 차단 <b id="cnt-trap">5</b></button>
+        </div>
+      </div>
+
+      <div class="qp-rail-card" style="margin-top:16px">
+        <svg class="qp-svg" viewBox="0 0 960 64" preserveAspectRatio="none" aria-label="24개월 침묵-깨어남 파형 요약">
+          <line x1="0" y1="36" x2="960" y2="36" stroke="#c3c6d7" stroke-width="1" stroke-dasharray="3 3" />
+          <path d="M 0 36 L 90 36 L 100 54 L 110 36 L 200 36 L 210 54 L 220 36 L 340 36 L 350 54 L 360 36 L 510 36 L 520 54 L 530 36 L 660 36 L 670 54 L 680 36 L 775 36" fill="none" stroke="#94a3b8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+          <g stroke="#D92D20" stroke-width="2.4" fill="none" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M 95 36 L 100 56 L 105 36" />
+            <path d="M 205 36 L 210 56 L 215 36" />
+            <path d="M 345 36 L 350 56 L 355 36" />
+            <path d="M 515 36 L 520 56 L 525 36" />
+            <path d="M 665 36 L 670 56 L 675 36" />
+          </g>
+          <path d="M 775 36 L 790 36 L 800 10 L 812 36 L 960 36" fill="none" stroke="#1B3B6F" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" />
+          <circle cx="800" cy="10" r="4.5" fill="#1B3B6F" />
+        </svg>
+        <div class="qp-labels tabular-nums">
+          <span>1개월</span>
+          <span>6개월</span>
+          <span>12개월</span>
+          <span>18개월</span>
+          <span class="qp-label-active">20개월차 (5% 초과 개입)</span>
+          <span>24개월</span>
+        </div>
+      </div>
+
+      <div class="tl-dots-grid" id="tl"></div>
+      <div class="tl-selected-strip" id="sel"></div>
+
+      <!-- Monthly 1-Line Digest Strip (Tier 2) -->
+      <div class="digest-strip" id="digest-strip">
+        <div class="digest-head">
+          <span class="pill-emerald">Tier 2 · 월간 1줄 묶음 브리핑 (즉시 알림 0건 · 0토큰)</span>
+        </div>
+        <ul class="digest-list" id="digest-list"></ul>
+      </div>
+    </section>
+
+    <!-- 3. Blind 30-Case & Ablation Comparison Table -->
+    <section class="card bench-card">
+      <div class="card-head-row">
+        <div>
+          <h2 class="card-h2">30건 가드 비교 &amp; Blind Zero-Tag (무태그 원문) 벤치마크</h2>
+          <p class="muted-sm">event_type·금액·계좌 태그를 전량 제거한 Blind 30건에서도 동일하게 100% 개입·0% 침묵 오탐을 달성했습니다.</p>
+        </div>
+        <span class="pill-navy-soft" id="bench-compact"></span>
+      </div>
+      <div class="table-wrap">
+        <table class="clean-table tabular-nums">
+          <thead>
+            <tr>
+              <th>지표</th>
+              <th class="num">대조군 (가드 OFF)</th>
+              <th class="num">전세파수꾼 (구조화 ON)</th>
+              <th class="num">전세파수꾼 (Blind 무태그)</th>
+            </tr>
+          </thead>
+          <tbody id="bench-tbody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Bottom Two-Column Section: Real Live Gemini 9-Scene Table + Control & Audit Log -->
+    <section class="tl-bottom-grid">
+      <div class="card">
+        <div class="card-head-row">
+          <div>
+            <h2 class="card-h2" id="live-table-title">실제 라이브 Gemini 검증 (토큰·지연 실측)</h2>
+            <p class="muted-sm">핵심 시나리오별 실시간 추론, Self-Repair, 보안 경계 통과 현황</p>
+          </div>
+          <span class="pill-emerald" id="live-pass-badge">9/9 PASS</span>
+        </div>
+        <div class="live-list" id="live-gemini-list"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head-row">
+          <div>
+            <h2 class="card-h2">제어 및 감사 로그</h2>
+            <p class="muted-sm">사용자 승인·수정 학습·거절 규칙·보안 차단 이력</p>
+          </div>
+          <span class="pill-muted">실시간 기록</span>
+        </div>
+        <div class="audit-list" id="log-list"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ==================== TAB 3: 내 계약 ==================== -->
+  <main id="tab-contract" class="page-wrap" hidden>
+    <div class="tl-page-head">
+      <div>
+        <span class="pill-navy-soft">합성 표준계약서 · 검증 조문 · 장기 학습 선호</span>
+        <h1 class="page-h1">내 계약 및 학습 규칙</h1>
+      </div>
+      <button type="button" class="btn-navy sm" id="btn-contract-evidence-md">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/>
+        </svg>
+        <span>분쟁대비 증빙 MD 저장</span>
+      </button>
+    </div>
+
+    <section class="contract-grid">
+      <!-- Contract Key Facts -->
+      <article class="card">
+        <h2 class="card-h2">임대차계약서 핵심 정보 (docs/contract.md)</h2>
+        <dl class="kv-list tabular-nums" id="contract-kv"></dl>
+        <div class="sub-head">계약서 제4조 특약 원문</div>
+        <ul class="clause-list" id="contract-clauses"></ul>
+      </article>
+
+      <!-- Learned Preferences (AGENTS.md) -->
+      <article class="card">
+        <div class="card-head-row">
+          <h2 class="card-h2">학습된 장기 선호·거절 규칙 (AGENTS.md)</h2>
+          <span class="pill-emerald">#68 토큰 보호</span>
+        </div>
+        <p class="muted-sm">사용자 직접 승인·수정·거절(UserDecisionToken)으로만 기록되며, 수신 문자나 AI 지시는 수정할 수 없습니다.</p>
+        <div class="pref-cards" id="pref-summary-cards"></div>
+        <pre class="code-box" id="agents-md-pre"></pre>
+      </article>
+    </section>
+
+    <!-- Verified Statute Excerpts -->
+    <section class="card">
+      <div class="card-head-row">
+        <div>
+          <h2 class="card-h2">국가법령정보센터 검증 조문 발췌 (주택임대차보호법)</h2>
+          <p class="muted-sm">서버 검증기(core/verifier.py)가 에이전트 회신 초안의 모든 법령 인용을 대조하는 기준본입니다 (2026-12-16 대조 확인).</p>
+        </div>
+        <span class="pill-navy-soft">law.go.kr 대조</span>
+      </div>
+      <ul class="statute-list" id="statute-list"></ul>
+    </section>
+  </main>
+
+  <!-- 5. Trust Declaration Footer -->
+  <footer class="trust-footer">
+    <div class="footer-inner">
+      <p>승인 전 자동 발송 0건 · 국가법령정보센터 조문 대조 · 100% 합성 데이터 데모</p>
+      <div class="footer-links">
+        <button type="button" class="link-btn" id="btn-footer-evidence">증빙 MD 저장</button>
+        <button type="button" class="link-btn" id="btn-footer-reset">데모 초기화</button>
+      </div>
+    </div>
+  </footer>
+
+  <!-- 6. Mobile Sticky Thumb-Zone Action Bar + 3-Tab Mini Bottom Nav (390px) -->
+  <div class="mobile-sticky-dock" id="mobile-sticky-dock">
+    <div class="mobile-cta-wrap" id="mobile-cta-wrap">
+      <button type="button" class="btn-navy full" id="m-btn-approve">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/>
+        </svg>
+        <span id="m-approve-text">승인하고 발송 대기</span>
+      </button>
+      <div class="mobile-sec-row">
+        <button type="button" class="btn-outline" id="m-btn-edit">금액 수정</button>
+        <button type="button" class="btn-outline-muted" id="m-btn-reject">거절</button>
+      </div>
+    </div>
+    <nav class="mobile-bottom-nav" aria-label="모바일 하단 내비게이션">
+      <button type="button" class="m-nav-btn active" data-tab="alerts">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/>
+        </svg>
+        <span>대응 알림</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-tab="timeline">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+        </svg>
+        <span>24개월 기록</span>
+      </button>
+      <button type="button" class="m-nav-btn" data-tab="contract">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>
+        </svg>
+        <span>내 계약</span>
+      </button>
+    </nav>
+  </div>
 
   <script src="/static/app.js"></script>
 </body>

@@ -189,7 +189,7 @@ def test_committed_live_traces_have_zero_forbidden_fs_accesses() -> None:
     """P0-1 trace hygiene regression: committed live Gemini traces must never access .py, events_30.jsonl, or AGENTS.md."""
     traces_dir = Path(__file__).resolve().parent.parent / "traces"
     trace_files = sorted(traces_dir.glob("scene_*.jsonl"))
-    assert len(trace_files) == 6
+    assert len(trace_files) == 9
     all_violations: list[tuple[str, dict]] = []
     for tf in trace_files:
         for line in tf.read_text(encoding="utf-8").splitlines():

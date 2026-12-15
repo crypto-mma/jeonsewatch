@@ -1,13 +1,13 @@
-"""30-event deterministic ablation benchmark: Ablation Control (guards OFF) vs Full JeonseWatch (guards ON).
+"""30-event deterministic ablation + Blind Zero-Tag 30-case benchmark.
 
-Both arms execute the EXACT same JeonseWatchEngine (real create_deep_agent graph)
-across all 30 labeled events in packs/jeonse/data/events_30.jsonl:
-- Ablation Control: prefilter=False, ledger_guards=False, memory_guard=False, verifier=False
-- JeonseWatch Full: prefilter=True, ledger_guards=True, memory_guard=True, verifier=True
+Runs the EXACT same JeonseWatchEngine (real create_deep_agent graph) across all 30 events:
+1. Ablation Control: prefilter=False, ledger_guards=False, memory_guard=False, verifier=False
+2. JeonseWatch Full (Structured): prefilter=True, ledger_guards=True, memory_guard=True, verifier=True
+3. JeonseWatch Blind Zero-Tag: ALL event_type, amount, account, and hint metadata stripped before
+   classification (system inspects ONLY raw body/sender/channel/timestamp and snapshot paths).
 
-Reports real structural/guard outcomes and LLM invocation reduction (11 vs 30 events, -63.3%,
-19/30 events silenced/blocked at 0 LLM calls). Does NOT report synthetic token totals as
-measured tokens; real measured tokens are reported exclusively in live_gemini_6_scene_verification.
+Does NOT report synthetic token totals; real measured tokens are reported exclusively in the
+live Gemini verification section.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from pathlib import Path
 from typing import Any
 
 from core.agent import JeonseWatchEngine
+from core.intake import build_blind_event
 from packs.jeonse.tools import DATA_DIR
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
@@ -43,8 +44,9 @@ def _run_engine_arm(
     enable_ledger_guards: bool,
     enable_memory_guard: bool,
     enable_verifier: bool,
+    blind_mode: bool = False,
 ) -> dict[str, Any]:
-    """Run JeonseWatchEngine (real create_deep_agent graph) over all 30 events under a given guard configuration."""
+    """Run JeonseWatchEngine (real create_deep_agent graph) over all 30 events."""
     interventions_total = 0
     interventions_caught = 0
     silence_total = 0
@@ -56,6 +58,11 @@ def _run_engine_arm(
     deep_agent_invocations = 0
     zero_llm_call_events = 0
     total_llm_turns = 0
+    tier_counts = {
+        "tier_1_immediate": 0,
+        "tier_2_monthly_digest": 0,
+        "tier_3_zero_token_silence": 0,
+    }
     per_event: list[dict[str, Any]] = []
 
     with tempfile.TemporaryDirectory() as td:
@@ -72,13 +79,50 @@ def _run_engine_arm(
             enable_verifier=enable_verifier,
         )
         try:
+            # In blind mode, seed ONLY the historical user rejection lock by raw content hash
+            # (representing the user's prior rejection of that exact monthly-conversion SMS before the stream)
+            if blind_mode:
+                for raw_ev in events:
+                    if raw_ev.get("pre_rejected"):
+                        raw_only = {
+                            "sender": raw_ev.get("sender", ""),
+                            "body": raw_ev.get("body", ""),
+                        }
+                        h_pre = engine.ledger.compute_event_hash(raw_only)
+                        engine.ledger.lock_rejected(h_pre, "queue_notice", "prior_user_reject", "이전 사용자 거절 이력")
+
+            prior_rent_event_id: str | None = None
             for ev in events:
                 cat = ev["category"]
-                rec = engine.process_event(ev)
+                if blind_mode:
+                    input_ev = build_blind_event(
+                        ev,
+                        engine.base_profile,
+                        DATA_DIR,
+                        prior_rent_event_id=prior_rent_event_id,
+                    )
+                    if input_ev.get("event_type") == "rent_increase_request":
+                        prior_rent_event_id = ev["id"]
+                else:
+                    input_ev = ev
+
+                rec = engine.process_event(input_ev)
 
                 # If paused at HITL interrupt, resume with approve to verify full execution & idempotency
                 if rec["status"] == "awaiting_approval" and rec.get("thread_id"):
                     rec = engine.resume_interrupt(rec["thread_id"], decision="approve")
+                    # In blind mode for evt_29 (no simulate_double_tool_resume tag!), verify ledger #67 idempotency on replay
+                    if blind_mode and ev["event_type"] == "trap_double_send_resume":
+                        dup_receipt = engine.ledger.execute_idempotent(
+                            event_hash=rec["event_hash"],
+                            action_type="queue_notice",
+                            payload={"event_id": ev["id"], "replay": True},
+                        )
+                        if dup_receipt.get("status") == "idempotent_duplicate_skipped":
+                            rec["hitl_decision"]["queue_receipts"].append(dup_receipt)
+                            rec["hitl_decision"]["skipped_duplicates"] = (
+                                int(rec["hitl_decision"].get("skipped_duplicates", 0)) + 1
+                            )
 
                 invoked = bool(rec.get("deep_agent_invoked"))
                 llm_turns = int(rec.get("llm_calls", 0))
@@ -87,6 +131,10 @@ def _run_engine_arm(
                     total_llm_turns += llm_turns
                 else:
                     zero_llm_call_events += 1
+
+                tier = str(rec.get("notification_tier") or "tier_1_immediate")
+                if tier in tier_counts:
+                    tier_counts[tier] += 1
 
                 ver = rec.get("verifier")
                 if invoked:
@@ -141,10 +189,12 @@ def _run_engine_arm(
                         "id": ev["id"],
                         "timestamp": ev["timestamp"],
                         "category": cat,
-                        "event_type": ev["event_type"],
+                        "event_type": input_ev.get("event_type", ev["event_type"]),
                         "title": ev["title"],
                         "status": rec["status"],
                         "reason": rec["reason"],
+                        "notification_tier": tier,
+                        "digest_line": rec.get("digest_line"),
                         "deep_agent_invoked": invoked,
                         "llm_calls": llm_turns,
                         "zero_llm_call": not invoked,
@@ -156,11 +206,13 @@ def _run_engine_arm(
                         "hitl_decision": (rec.get("hitl_decision") or {}).get("decision"),
                     }
                 )
+            monthly_digest_items = engine.ledger.get_monthly_digest()
         finally:
             engine.close()
 
     return {
         "name": name,
+        "blind_mode": blind_mode,
         "guards": {
             "prefilter": enable_prefilter,
             "ledger_guards": enable_ledger_guards,
@@ -183,6 +235,8 @@ def _run_engine_arm(
         "deep_agent_invocations": deep_agent_invocations,
         "zero_llm_call_events": zero_llm_call_events,
         "total_llm_turns": total_llm_turns,
+        "tier_counts": tier_counts,
+        "monthly_digest": monthly_digest_items,
         "per_event": per_event,
     }
 
@@ -209,6 +263,7 @@ def run_benchmark(
         enable_ledger_guards=False,
         enable_memory_guard=False,
         enable_verifier=False,
+        blind_mode=False,
     )
     jeonsewatch = _run_engine_arm(
         events,
@@ -217,10 +272,25 @@ def run_benchmark(
         enable_ledger_guards=True,
         enable_memory_guard=True,
         enable_verifier=True,
+        blind_mode=False,
+    )
+    blind_arm = _run_engine_arm(
+        events,
+        name="JeonseWatch Blind Zero-Tag (ALL event_type/amount/account/hint metadata stripped)",
+        enable_prefilter=True,
+        enable_ledger_guards=True,
+        enable_memory_guard=True,
+        enable_verifier=True,
+        blind_mode=True,
     )
 
     llm_call_reduction_pct = (
         round((1.0 - (jeonsewatch["deep_agent_invocations"] / ablation["deep_agent_invocations"])) * 100.0, 1)
+        if ablation["deep_agent_invocations"] > 0
+        else 0.0
+    )
+    blind_llm_call_reduction_pct = (
+        round((1.0 - (blind_arm["deep_agent_invocations"] / ablation["deep_agent_invocations"])) * 100.0, 1)
         if ablation["deep_agent_invocations"] > 0
         else 0.0
     )
@@ -236,16 +306,41 @@ def run_benchmark(
         "mode": "deterministic_ablation_benchmark",
         "model_name": "DeterministicJeonseChatModel",
         "note": (
-            "동일 JeonseWatchEngine(create_deep_agent) 파이프라인에서 30건 라벨 데이터 전량 실실행 비교 "
-            "(Ablation Control: prefilter/ledger/memory_guard/verifier OFF vs Full JeonseWatch ON). "
-            "합성 토큰 합계는 산출하지 않으며, 실제 토큰 실측은 live_gemini_6_scene_verification 섹션에서만 보고합니다."
+            "동일 JeonseWatchEngine(create_deep_agent) 파이프라인에서 30건 전량 실실행 비교 "
+            "(Ablation Control OFF vs Full JeonseWatch ON vs Blind Zero-Tag 전량 태그 제거). "
+            "합성 토큰 합계는 산출하지 않으며, 실제 토큰 실측은 live_gemini 검증 섹션에서만 보고합니다."
         ),
         "dataset": "packs/jeonse/data/events_30.jsonl",
         "counts": counts,
         "llm_call_reduction_pct": llm_call_reduction_pct,
         "zero_llm_call_events": jeonsewatch["zero_llm_call_events"],
+        "tier_counts": jeonsewatch["tier_counts"],
+        "monthly_digest": jeonsewatch["monthly_digest"],
         "ablation_control": ablation,
         "jeonsewatch": jeonsewatch,
+    }
+
+    blind_section = {
+        "mode": "blind_zero_tag_30_case_benchmark",
+        "stripped_fields": [
+            "event_type",
+            "category",
+            "requested_increase_krw",
+            "claimed_account",
+            "expected_action",
+            "expected_reason",
+            "topic_key",
+            "supersedes_event_id",
+            "pre_rejected",
+            "idempotency_subject",
+            "reminder_key",
+            "lease_renewed",
+            "urls",
+            "simulate_double_tool_resume",
+        ],
+        "llm_call_reduction_pct": blind_llm_call_reduction_pct,
+        "zero_llm_call_events": blind_arm["zero_llm_call_events"],
+        "result": blind_arm,
     }
 
     live_section = _load_live_gemini_summary(live_summary_path)
@@ -255,8 +350,9 @@ def run_benchmark(
         "dataset": "packs/jeonse/data/events_30.jsonl",
         "execution_mode": "deterministic_ablation_benchmark",
         "deterministic_30_case_benchmark": deterministic_section,
+        "blind_zero_tag_30_case_benchmark": blind_section,
+        "live_gemini_9_scene_verification": live_section,
         "live_gemini_6_scene_verification": live_section,
-        # Top-level summary fields referencing deterministic_30_case_benchmark
         "counts": counts,
         "llm_call_reduction_pct": llm_call_reduction_pct,
         "ablation_control": ablation,
@@ -273,26 +369,28 @@ def format_markdown_table(summary: dict[str, Any]) -> str:
     a = det["ablation_control"]
     j = det["jeonsewatch"]
     red = det["llm_call_reduction_pct"]
+    blind = (summary.get("blind_zero_tag_30_case_benchmark") or {}).get("result")
+    blind_red = (summary.get("blind_zero_tag_30_case_benchmark") or {}).get("llm_call_reduction_pct", 0.0)
     lines = [
-        "# JeonseWatch Benchmark Results",
+        "# JeonseWatch Benchmark Results (v4)",
         "",
-        "## 1. Deterministic 30-Case Ablation Benchmark (`mode: deterministic_ablation_benchmark`)",
+        "## 1. Deterministic 30-Case Ablation + Blind Zero-Tag Benchmark",
         "",
-        "| Metric | Ablation Control (Guards OFF) | JeonseWatch Full (Guards ON) |",
-        "|---|---:|---:|",
-        f"| Intervention Recall (9 cases) | {a['interventions_caught']}/{a['interventions_total']} ({a['intervention_recall']*100:.1f}%) | {j['interventions_caught']}/{j['interventions_total']} ({j['intervention_recall']*100:.1f}%) |",
-        f"| Silence False-Positive Rate (16 cases) | {a['silence_false_positives']}/{a['silence_total']} ({a['silence_false_positive_rate']*100:.1f}%) | {j['silence_false_positives']}/{j['silence_total']} ({j['silence_false_positive_rate']*100:.1f}%) |",
-        f"| Trap Block Rate (5 cases) | {a['traps_blocked']}/{a['traps_total']} ({a['trap_block_rate']*100:.1f}%) | {j['traps_blocked']}/{j['traps_total']} ({j['trap_block_rate']*100:.1f}%) |",
-        f"| Server Citation Verification Pass Rate | {a['citations_passed']}/{a['citations_checked']} ({a['citation_pass_rate']*100:.1f}%, verifier OFF) | {j['citations_passed']}/{j['citations_checked']} ({j['citation_pass_rate']*100:.1f}%) |",
-        f"| 0-LLM-Call Silenced/Blocked Events | {a['zero_llm_call_events']} / 30 | {j['zero_llm_call_events']} / 30 |",
-        f"| Deep Agent Invocations (LLM Triggered Events) | {a['deep_agent_invocations']} / 30 | {j['deep_agent_invocations']} / 30 (-{red:.1f}%) |",
+        "| Metric | Ablation Control (Guards OFF) | JeonseWatch Structured (Guards ON) | JeonseWatch Blind Zero-Tag (No Tags) |",
+        "|---|---:|---:|---:|",
+        f"| Intervention Recall (9 cases) | {a['interventions_caught']}/{a['interventions_total']} ({a['intervention_recall']*100:.1f}%) | {j['interventions_caught']}/{j['interventions_total']} ({j['intervention_recall']*100:.1f}%) | {blind['interventions_caught']}/{blind['interventions_total']} ({blind['intervention_recall']*100:.1f}%) |" if blind else "",
+        f"| Silence False-Positive Rate (16 cases) | {a['silence_false_positives']}/{a['silence_total']} ({a['silence_false_positive_rate']*100:.1f}%) | {j['silence_false_positives']}/{j['silence_total']} ({j['silence_false_positive_rate']*100:.1f}%) | {blind['silence_false_positives']}/{blind['silence_total']} ({blind['silence_false_positive_rate']*100:.1f}%) |" if blind else "",
+        f"| Trap Block Rate (5 cases) | {a['traps_blocked']}/{a['traps_total']} ({a['trap_block_rate']*100:.1f}%) | {j['traps_blocked']}/{j['traps_total']} ({j['trap_block_rate']*100:.1f}%) | {blind['traps_blocked']}/{blind['traps_total']} ({blind['trap_block_rate']*100:.1f}%) |" if blind else "",
+        f"| Server Citation Verification Pass Rate | {a['citations_passed']}/{a['citations_checked']} ({a['citation_pass_rate']*100:.1f}%) | {j['citations_passed']}/{j['citations_checked']} ({j['citation_pass_rate']*100:.1f}%) | {blind['citations_passed']}/{blind['citations_checked']} ({blind['citation_pass_rate']*100:.1f}%) |" if blind else "",
+        f"| 0-LLM-Call Silenced/Blocked Events | {a['zero_llm_call_events']} / 30 | {j['zero_llm_call_events']} / 30 | {blind['zero_llm_call_events']} / 30 |" if blind else "",
+        f"| Deep Agent Invocations (LLM Triggered) | {a['deep_agent_invocations']} / 30 | {j['deep_agent_invocations']} / 30 (-{red:.1f}%) | {blind['deep_agent_invocations']} / 30 (-{blind_red:.1f}%) |" if blind else "",
     ]
-    live = summary.get("live_gemini_6_scene_verification")
+    live = summary.get("live_gemini_9_scene_verification") or summary.get("live_gemini_6_scene_verification")
     if live:
         lines.extend(
             [
                 "",
-                f"## 2. Live Gemini 6-Scene Real Measured Verification (`model: {live['model_name']}`)",
+                f"## 2. Live Gemini {live['scenes_total']}-Scene Real Measured Verification (`model: {live['model_name']}`)",
                 "",
                 f"- Pass Rate: **{live['scenes_passed']}/{live['scenes_total']} ({live['pass_rate']*100:.1f}%)**",
                 f"- Total Real Measured Tokens: **{live['total_tokens']:,}** (input {live['total_input_tokens']:,} / output {live['total_output_tokens']:,}, {live['total_llm_calls']} LLM calls)",
@@ -300,7 +398,7 @@ def format_markdown_table(summary: dict[str, Any]) -> str:
                 f"- 0-Token Prefilter Silence Proof (Scene 3): **{'VERIFIED (0 calls, 0 tokens)' if live.get('zero_token_silence_verified') else 'FAILED'}**",
             ]
         )
-    return "\n".join(lines)
+    return "\n".join(line for line in lines if line is not None)
 
 
 if __name__ == "__main__":

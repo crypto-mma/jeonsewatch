@@ -107,11 +107,12 @@ def test_benchmark_30_cases_metrics(tmp_path: Path) -> None:
     assert "total_tokens" not in jw
     assert "token_reduction_pct" not in det
 
-    # Committed live Gemini 6-scene summary is preserved cleanly in the dual-section schema
-    live = summary["live_gemini_6_scene_verification"]
+    # Committed live Gemini 9-scene summary is preserved cleanly in the dual-section schema
+    live = summary["live_gemini_9_scene_verification"]
     assert live is not None
     assert live["execution_mode"] == "live_gemini"
-    assert live["scenes_passed"] == 6 and live["scenes_total"] == 6
+    assert live["scenes_passed"] == 9 and live["scenes_total"] == 9
+    assert live["verifier_passed_scenes"] == 9
     assert live["total_input_tokens"] > 0 and live["total_output_tokens"] > 0
     assert live["total_latency_ms"] > 0
     assert live["zero_token_silence_verified"] is True
@@ -165,7 +166,7 @@ def test_live_provider_wiring_and_recorded_traces_preservation(monkeypatch: obje
     assert res.status_code == 200
     payload = res.json()
     assert payload["live_summary"]["execution_mode"] == "live_gemini"
-    assert payload["live_summary"]["scenes_passed"] == 6
+    assert payload["live_summary"]["scenes_passed"] == 9
     after_summary = (traces_dir / "live_gemini_summary.json").read_text(encoding="utf-8")
     assert before_summary == after_summary
     parsed = json.loads(after_summary)
