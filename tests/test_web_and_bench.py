@@ -17,6 +17,12 @@ def test_web_ui_endpoints_and_hitl_flows() -> None:
     html = client.get("/")
     assert html.status_code == 200
     assert 'rel="icon" href="data:,"' in html.text
+    assert "가동했어요." in html.text
+    assert "가동했습니다." not in html.text
+    assert "mobile-sec-row" not in html.text
+    app_js_src = (Path(__file__).resolve().parent.parent / "web" / "static" / "app.js").read_text(encoding="utf-8")
+    assert 'status: "D-120"' not in app_js_src
+    assert 'return "D-58"' in app_js_src
     health = client.get("/api/health")
     assert health.status_code == 200
     assert health.json()["events_count"] == 30

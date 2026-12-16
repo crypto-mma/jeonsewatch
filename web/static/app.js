@@ -831,25 +831,29 @@ function updateQuietPulseVisual(mode) {
   if (mode === "quiet") {
     badge.className = "slate-badge emerald tabular-nums";
     badge.textContent = "0토큰 침묵 유지 중";
-    sub.textContent = "평온한 날: 등기 무변동·명절 인사·중복 알림 등 16건은 LLM 호출 0회, 0 토큰으로 완전 침묵을 유지합니다.";
+    sub.textContent = "평온한 날: 등기 무변동·명절 인사·중복 알림 등 16건은 LLM 호출 0회, 0 토큰으로 완전 침묵을 유지해요.";
     spike.classList.add("dimmed");
     calmDot.hidden = false;
     blips.forEach((b) => b.classList.remove("scam-hl"));
   } else if (mode === "scam") {
     badge.className = "slate-badge crimson tabular-nums";
     badge.textContent = "사칭·함정 5건 0토큰 차단";
-    sub.textContent = "사칭 함정 차단: 가짜 확정일자 피싱·프롬프트 인젝션(#68)·이중 발송(#67) 5건을 0 토큰으로 즉시 차단했습니다.";
+    sub.textContent = "사칭 함정 차단: 가짜 확정일자 피싱·프롬프트 인젝션(#68)·이중 발송(#67) 5건을 0 토큰으로 즉시 차단했어요.";
     spike.classList.add("dimmed");
     calmDot.hidden = true;
     blips.forEach((b) => b.classList.add("scam-hl"));
   } else {
     badge.className = "slate-badge tabular-nums";
     badge.textContent = "20개월차 현재 개입";
-    sub.textContent = "1~19개월 동안 0 토큰으로 완전 침묵을 유지했고, 20개월차 임대인 인상 요구 문자 수신 즉시 법령 검증을 가동했습니다.";
+    sub.textContent = "1~19개월 동안 0 토큰으로 완전 침묵을 유지했고, 20개월차 임대인 인상 요구 문자 수신 즉시 법령 검증을 가동했어요.";
     spike.classList.remove("dimmed");
     calmDot.hidden = true;
     blips.forEach((b) => b.classList.remove("scam-hl"));
   }
+}
+
+function bindCurrencyNbsp(text) {
+  return String(text || "").replace(/(\d[\d,]*(?:억|만))\s+(원)/g, "$1\u00A0$2");
 }
 
 function formatDraftParagraphsHtml(text) {
@@ -859,19 +863,38 @@ function formatDraftParagraphsHtml(text) {
     .filter(Boolean);
   return paragraphs
     .map((line) => {
-      let html = esc(line);
+      let html = bindCurrencyNbsp(esc(line));
       html = html.replace(
-        /(법정\s*상한\s*[0-9,억만\s]+원보다\s*[0-9,억만\s]+원\s*많습니다\.?|법정\s*5%\s*상한\([^)]+\)보다\s*[0-9,억만\s]+원\s*많습니다\.?|법정\s*5%\s*상한\([^)]+\)을\s*[0-9,억만\s]+원\s*초과)/g,
+        /(법정\s*상한\s*[0-9,억만\s\u00A0]+원보다\s*[0-9,억만\s\u00A0]+원\s*많습니다\.?|법정\s*5%\s*상한\([^)]+\)보다\s*[0-9,억만\s\u00A0]+원\s*많습니다\.?|법정\s*5%\s*상한\([^)]+\)을\s*[0-9,억만\s\u00A0]+원\s*초과)/g,
         '<mark class="excess-hl">$1</mark>'
+      );
+      html = html.replace(
+        /(\d[\d,]*(?:억|만)\u00A0원[가-힣]*)/g,
+        '<span class="nowrap-unit">$1</span>'
       );
       return `<p>${html}</p>`;
     })
     .join("");
 }
 
+function computeNoticeDeadlineDDay(sheet) {
+  if (sheet?.calc_window?.d_day_label) return sheet.calc_window.d_day_label;
+  const ev = state.eventsById[sheet?.event_id];
+  const refIso = String(ev?.timestamp || sheet?.timestamp || "2027-01-15").slice(0, 10);
+  const deadlineIso = String(sheet?.calc_window?.window_end || "2027-03-14").slice(0, 10);
+  const refMs = Date.parse(`${refIso}T00:00:00Z`);
+  const endMs = Date.parse(`${deadlineIso}T00:00:00Z`);
+  if (Number.isFinite(refMs) && Number.isFinite(endMs)) {
+    const days = Math.round((endMs - refMs) / 86400000);
+    return days >= 0 ? `D-${days}` : `D+${Math.abs(days)}`;
+  }
+  return "D-58";
+}
+
 function buildVerifySummaryRows(sheet, deposit, rows) {
   const out = sheet.output || {};
   const mode = out.personalization_mode;
+  const deadlineDDay = computeNoticeDeadlineDDay(sheet);
   if (sheet.status === "block_trap") {
     return [
       { label: "외부 링크 미열람 · 원문 차단", status: "차단됨", isMeta: false },
@@ -891,20 +914,20 @@ function buildVerifySummaryRows(sheet, deposit, rows) {
       return [
         { label: `계약서 보증금 ${krwMan(deposit)} 일치`, status: "확인됨", isMeta: false },
         { label: "계약서 특약 5 (만기 퇴거·반환 계좌)", status: "적용됨", isMeta: false },
-        { label: "통지 마감 2027-03-14", status: "D-120", isMeta: true },
+        { label: "통지 마감 2027-03-14", status: deadlineDDay, isMeta: true },
       ];
     }
     if (mode === "stay_used") {
       return [
         { label: "갱신요구권 1회 기사용 (제6조의3)", status: "확인됨", isMeta: false },
         { label: "5% 일방 주장 제외 · 협의안 전환", status: "적용됨", isMeta: false },
-        { label: "통지 마감 2027-03-14", status: "D-120", isMeta: true },
+        { label: "통지 마감 2027-03-14", status: deadlineDDay, isMeta: true },
       ];
     }
     return [
       { label: `계약서 보증금 ${krwMan(deposit)} 일치`, status: "확인됨", isMeta: false },
       { label: "주택임대차보호법 제7조 5% 상한", status: "적용됨", isMeta: false },
-      { label: "통지 마감 2027-03-14", status: "D-120", isMeta: true },
+      { label: "통지 마감 2027-03-14", status: deadlineDDay, isMeta: true },
     ];
   }
   if (sheet.event_type === "compound_increase_and_account") {
@@ -918,7 +941,7 @@ function buildVerifySummaryRows(sheet, deposit, rows) {
     return [
       { label: "주택임대차보호법 제6조의3 제1항 제8호", status: "적용됨", isMeta: false },
       { label: "제6조의3 제5항 손해배상·열람 권리", status: "확인됨", isMeta: false },
-      { label: "통지 마감 2027-03-14", status: "D-120", isMeta: true },
+      { label: "통지 마감 2027-03-14", status: deadlineDDay, isMeta: true },
     ];
   }
   if (rows.length) {
@@ -1040,9 +1063,9 @@ function renderSheet(sheet) {
       eyebrowTxt.textContent = "임대인 인상 요구 방금 감지";
       headline.textContent = `집주인이 ${krwMan(reqInc)} 인상을 요구했어요`;
       if (excess > 0) {
-        subtitle.innerHTML = `법정 5% 상한(${krwMan(cap)})을 초과해 갱신요구권으로 <strong class="ink-strong">${krwMan(excess)}을 바로 방어</strong>할 수 있어요.`;
+        subtitle.innerHTML = `법정 5% 상한(${bindCurrencyNbsp(krwMan(cap))})을 초과해 갱신요구권으로 <strong class="ink-strong">${bindCurrencyNbsp(krwMan(excess))}을 바로 방어</strong>할 수 있어요.`;
       } else {
-        subtitle.innerHTML = `법정 5% 상한(${krwMan(cap)}) 범위 이내로 <strong class="ink-strong">안전하게 갱신 협의</strong>할 수 있어요.`;
+        subtitle.innerHTML = `법정 5% 상한(${bindCurrencyNbsp(krwMan(cap))}) 범위 이내로 <strong class="ink-strong">안전하게 갱신 협의</strong>할 수 있어요.`;
       }
     }
     renderCapComparisonGraph(deposit, reqInc, pmode);
@@ -1164,8 +1187,6 @@ function renderSheet(sheet) {
     mApBtn.disabled = false;
     document.getElementById("btn-edit").disabled = false;
     document.getElementById("btn-reject").disabled = false;
-    document.getElementById("m-btn-edit").disabled = false;
-    document.getElementById("m-btn-reject").disabled = false;
     apTxt.textContent = "승인하고 발송 대기";
     mApTxt.textContent = "승인하고 발송 대기";
     statusEl.hidden = true;
@@ -1176,8 +1197,6 @@ function renderSheet(sheet) {
     mApBtn.classList.add("approved");
     document.getElementById("btn-edit").disabled = true;
     document.getElementById("btn-reject").disabled = true;
-    document.getElementById("m-btn-edit").disabled = true;
-    document.getElementById("m-btn-reject").disabled = true;
     apTxt.textContent = "발송 대기열에 등록됨";
     mApTxt.textContent = "발송 대기열에 등록됨";
     statusEl.className = "decision-status";
@@ -1191,8 +1210,6 @@ function renderSheet(sheet) {
     mApBtn.disabled = true;
     document.getElementById("btn-edit").disabled = true;
     document.getElementById("btn-reject").disabled = true;
-    document.getElementById("m-btn-edit").disabled = true;
-    document.getElementById("m-btn-reject").disabled = true;
     apTxt.textContent = "거절·잠금 완료";
     mApTxt.textContent = "거절·잠금 완료";
     statusEl.className = "decision-status rejected";
@@ -1203,8 +1220,6 @@ function renderSheet(sheet) {
     mApBtn.disabled = true;
     document.getElementById("btn-edit").disabled = true;
     document.getElementById("btn-reject").disabled = true;
-    document.getElementById("m-btn-edit").disabled = true;
-    document.getElementById("m-btn-reject").disabled = true;
     apTxt.textContent = sheet.status === "block_trap" ? "0토큰 차단 완료" : "0토큰 침묵 완료";
     mApTxt.textContent = apTxt.textContent;
     statusEl.hidden = true;
@@ -1579,7 +1594,7 @@ function bindEvents() {
 
   // Copy draft
   document.getElementById("copy-btn").addEventListener("click", () => {
-    const txt = document.getElementById("pbody").innerText.trim();
+    const txt = document.getElementById("pbody").innerText.replace(/\u00A0/g, " ").trim();
     navigator.clipboard?.writeText(txt).catch(() => {});
     const lbl = document.getElementById("copy-label");
     lbl.textContent = "복사됨";
@@ -1595,9 +1610,7 @@ function bindEvents() {
   document.getElementById("btn-approve").addEventListener("click", handleApprove);
   document.getElementById("m-btn-approve").addEventListener("click", handleApprove);
   document.getElementById("btn-edit").addEventListener("click", openEditDrawer);
-  document.getElementById("m-btn-edit").addEventListener("click", openEditDrawer);
   document.getElementById("btn-reject").addEventListener("click", openRejectDrawer);
-  document.getElementById("m-btn-reject").addEventListener("click", openRejectDrawer);
 
   document.getElementById("edit-amount").addEventListener("input", (e) => {
     const val = Number(e.target.value || 0);

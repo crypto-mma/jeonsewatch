@@ -307,6 +307,8 @@ body.jw-body {
   font-size: 16px;
   line-height: 1.55;
   color: var(--ink-muted);
+  text-wrap: balance;
+  max-width: 450px;
 }
 
 /* 3-Mode Personalization Pills inside Hero */
@@ -869,6 +871,11 @@ body.jw-body {
   font-weight: 700;
   padding: 2px 6px;
   border-radius: 5px;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+.nowrap-unit {
+  white-space: nowrap;
 }
 
 .learned-pref-banner {
@@ -1657,14 +1664,19 @@ body.jw-body {
   .hero-sub {
     font-size: 14px;
     line-height: 1.55;
+    max-width: none;
   }
   .situation-pills {
-    gap: 6px;
+    gap: 8px;
     width: 100%;
   }
   .situation-pill {
-    padding: 8px 12px;
-    font-size: 12px;
+    min-height: 42px;
+    padding: 10px 14px;
+    font-size: 13px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .cap-graph-card {
@@ -1697,7 +1709,19 @@ body.jw-body {
     grid-template-columns: 1fr;
   }
   .decision-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .decision-bar .primary-cta {
     display: none;
+  }
+  .decision-bar .btn-soft-lg,
+  .decision-bar .btn-reject-lg {
+    height: 44px;
+    padding: 0 12px;
+    font-size: 14px;
+    width: 100%;
   }
 
   /* Dark Slate Card on Mobile */
@@ -1709,11 +1733,15 @@ body.jw-body {
   .slate-title { font-size: 16px; }
   .telemetry-pills {
     width: 100%;
-    gap: 6px;
+    gap: 8px;
   }
   .telemetry-pill {
-    padding: 6px 10px;
-    font-size: 11.5px;
+    min-height: 42px;
+    padding: 10px 14px;
+    font-size: 12.5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
   .telemetry-track-row { gap: 10px; }
 
@@ -1737,41 +1765,13 @@ body.jw-body {
     box-shadow: 0 -6px 20px rgba(22, 28, 37, 0.08);
   }
   .mobile-cta-wrap {
-    padding: 10px 14px 8px;
+    padding: 10px 14px;
     display: flex;
     flex-direction: column;
-    gap: 8px;
   }
   .mobile-cta-wrap .btn-cobalt {
     height: 46px;
     font-size: 14.5px;
-  }
-  .mobile-sec-row {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 8px;
-  }
-  .btn-soft-md {
-    height: 40px;
-    border-radius: 10px;
-    border: none;
-    background: var(--surface-low);
-    color: var(--ink);
-    font-family: inherit;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
-  }
-  .btn-reject-md {
-    height: 40px;
-    border-radius: 10px;
-    border: 1px solid var(--hairline-strong);
-    background: var(--card);
-    color: var(--ink-muted);
-    font-family: inherit;
-    font-size: 13.5px;
-    font-weight: 600;
-    cursor: pointer;
   }
   .mobile-bottom-nav {
     display: grid;
