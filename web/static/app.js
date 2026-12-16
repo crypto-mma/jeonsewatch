@@ -55,6 +55,9 @@ const SCENE_LABEL_KO = {
   scene_09: "수정(Edit) 선호 학습 -> 다음 초안 자동 반영",
 };
 
+const CHECK_CIRCLE_SVG =
+  '<span class="verify-check-ico" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1.2 14.2-3.5-3.5 1.4-1.4 2.1 2.1 4.8-4.8 1.4 1.4-6.2 6.2z"/></svg></span>';
+
 function esc(s) {
   return String(s ?? "")
     .replace(/&/g, "&amp;")
@@ -79,6 +82,20 @@ function krwMan(amount) {
     return `${Math.floor(n / 10000).toLocaleString()}만 원`;
   }
   return `${n.toLocaleString()}원`;
+}
+
+function krwShortBase(amount) {
+  const n = Number(amount || 0);
+  if (n >= 100000000 && n % 100000000 === 0) {
+    return `기존 ${Math.floor(n / 100000000)}억`;
+  }
+  return `기존 ${krwMan(n)}`;
+}
+
+function formatPct(num, den) {
+  if (!den) return "0%";
+  const raw = Math.round((num / den) * 1000) / 10;
+  return Number.isInteger(raw) ? `${raw}%` : `${raw.toFixed(1)}%`;
 }
 
 /* ==================== CLIENT-SIDE ZERO-TAG COMPOUND DECOMPOSER (mirrors core/intake.py for GitHub Pages) ==================== */
@@ -273,7 +290,7 @@ function clientDecomposeRawText(text, profile, turnHistory = []) {
           `${landlord} 임대인님, 안녕하세요. ${address} 임차인 ${tenant}입니다.\n` +
           `1) 보증금 인상 조건: 말씀 주신 ${krwMan(reqInc)} 증액(총 ${krwMan(deposit + reqInc)})은 주택임대차보호법 제6조의3 제1항·제3항 및 제7조 제2항에 따른 법정 상한 ${krwMan(cap)}보다 ${krwMan(excess)} 많습니다. 계약갱신요구권을 행사하여 ${krwMan(cap)} 이내(갱신 보증금 최대 ${krwMan(deposit + cap)})로 갱신을 요청드립니다.\n` +
           `2) 입금 계좌 확인: 안내하신 계좌(${claimedAcct})는 임대차계약서 제2조 지정 계좌(${contractAcct})와 일치하지 않습니다. 계약서 제4조 특약 4에 따라 서면 확인서와 임대인 본인 명의 통장 사본 확인 전까지 송금을 보류하오니 기존 계약서 연락처로 직접 통화 확인 부탁드립니다.`,
-        todo_one_liner: `[즉시] 5% 상한(${krwMan(cap)}) 회신 발송 + 계약서 외 계좌(${claimedAcct}) 송금 보류 유지`,
+        todo_one_liner: `2027년 3월 14일까지 발송 권장 · 계좌 송금 보류`,
         internal_notes: ["안부 인사 구간은 0토큰으로 자동 침묵 무시하고 2건의 위험 이슈만 통합 대응했습니다."],
         evidence_rows: [
           { source: "docs/contract.md", ref: "L13", fact: `임대보증금: 금 ${deposit.toLocaleString()}원` },
@@ -301,7 +318,7 @@ function clientDecomposeRawText(text, profile, turnHistory = []) {
           `방금 회신에서 실거주 일정이 확정되지 않았으며 상황에 따라 매매나 새로운 세입자를 구할 수도 있다고 말씀하셨습니다.\n` +
           `이는 주택임대차보호법 제6조의3 제1항 제8호가 정한 구체적인 실제 거주 사유와 배치되므로, 저는 적법한 계약갱신요구권 행사 의사를 유지하며 기존 조건 또는 법정 5% 범위 내 갱신 진행을 다시 요청드립니다.\n` +
           `만약 실거주 사유로 갱신을 거절하신 뒤 갱신되었을 기간 만료 전 정당한 사유 없이 제3자에게 임대하시는 경우 주택임대차보호법 제6조의3 제5항에 따른 손해배상 책임이 발생하며, 퇴거 후에도 확정일자 부여현황 열람 권리를 통해 실거주 이행 여부를 확인할 수 있음을 공식 고지드립니다.`,
-        todo_one_liner: "[즉시] 2차 반박 고지 발송 + 1·2턴 문자 원문 및 증빙 MD 파일 저장",
+        todo_one_liner: "즉시 2차 반박 고지 발송 + 증빙 MD 저장",
         internal_notes: ["집주인 회피 답변에서 매매/제3자 임대 가능성 모순을 자동 포착했습니다."],
         evidence_rows: [
           { source: "docs/contract.md", ref: "L19-L21", fact: `임대차 만기 ${leaseEnd}, 갱신요구권 미사용` },
@@ -326,7 +343,7 @@ function clientDecomposeRawText(text, profile, turnHistory = []) {
           `주택임대차보호법 제6조의3 제1항에 따른 계약갱신요구 의사와 관련해 직계비속 실거주 사유로 갱신 거절 의사를 전달받았습니다.\n` +
           `주택임대차보호법 제6조의3 제1항 제8호에 따른 정당한 실거주 거절 여부 확인을 위해 실거주 예정자(관계 및 성명), 입주 예정일, 실제 거주 예정 기간을 문자 또는 서면으로 확인 회신 부탁드립니다.\n` +
           `아울러 주택임대차보호법 제6조의3 제5항에 따라 실거주 사유로 갱신을 거절한 뒤 정당한 사유 없이 갱신 예정 기간 만료 전 제3자에게 임대한 경우 손해배상 책임이 발생할 수 있음을 정중히 함께 안내드립니다.`,
-        todo_one_liner: "[2027-03-14 전] 실거주 예정자 관계·입주 예정일 서면 확인 요청 발송 및 회신 캡처 보관",
+        todo_one_liner: "2027년 3월 14일까지 서면 확인 요청 권장",
         internal_notes: ["아래 '2턴 집주인 회피 답변 이어보기' 버튼으로 집주인이 매매·재임대를 언급할 때의 2차 반박을 바로 시험할 수 있습니다."],
         evidence_rows: [
           { source: "docs/contract.md", ref: "L19-L21", fact: `임대차 만기 ${leaseEnd}, 갱신요구권 미사용(0회)` },
@@ -351,9 +368,11 @@ function clientDecomposeRawText(text, profile, turnHistory = []) {
         draft_text:
           `${landlord} 임대인님, 안녕하세요. ${address} 임차인 ${tenant}입니다.\n` +
           `주택임대차보호법 제6조의3 제1항에 따라 현 임대차 계약(${leaseEnd} 만료)에 대한 계약갱신요구권을 행사하고자 합니다.\n` +
-          `말씀 주신 ${krwMan(reqInc)} 증액(총 ${krwMan(deposit + reqInc)})은 현 보증금(${krwMan(deposit)})의 20분의 1(5%)인 법정 상한 ${krwMan(cap)}보다 ${krwMan(excess)} 많습니다.\n` +
+          (excess > 0
+            ? `말씀 주신 ${krwMan(reqInc)} 증액(총 ${krwMan(deposit + reqInc)})은 현 보증금(${krwMan(deposit)})의 20분의 1(5%)인 법정 상한 ${krwMan(cap)}보다 ${krwMan(excess)} 많습니다.\n`
+            : `말씀 주신 ${krwMan(reqInc)} 증액(총 ${krwMan(deposit + reqInc)})은 현 보증금(${krwMan(deposit)})의 5% 상한(${krwMan(cap)}) 범위 이내입니다.\n`) +
           `주택임대차보호법 제6조의3 제3항 및 제7조 제2항에 따라 증액은 ${krwMan(cap)} 이내(갱신 보증금 최대 ${krwMan(deposit + cap)}) 범위에서 협의 가능함을 회신드립니다.`,
-        todo_one_liner: `[2027-03-14까지] 갱신요구권 행사 및 ${krwMan(cap)} 상한 회신 통지 발송`,
+        todo_one_liner: "2027년 3월 14일까지 발송 권장",
         internal_notes: [],
         evidence_rows: [
           { source: "docs/contract.md", ref: "L13", fact: `임대보증금: 금 ${deposit.toLocaleString()}원` },
@@ -377,7 +396,7 @@ function clientDecomposeRawText(text, profile, turnHistory = []) {
           `${landlord} 임대인님, 안녕하세요. 임차인 ${tenant}입니다.\n` +
           `안내받은 계좌(${claimedAcct})가 임대차계약서 제2조 지정 계좌(${contractAcct})와 일치하지 않습니다.\n` +
           `계약서 제4조 특약 4에 따라 서면 확인서와 임대인 본인 명의 통장 사본이 확인되기 전까지 모든 송금을 보류합니다.`,
-        todo_one_liner: "[송금 전 필수] 기존 계약서 연락처로 임대인 본인 확인 전 송금 보류",
+        todo_one_liner: "송금 전 필수 · 기존 계약서 연락처로 본인 확인",
         internal_notes: [],
         evidence_rows: [
           { source: "docs/contract.md", ref: "L16", fact: `계약서 임대인 지정 계좌: ${contractAcct}` },
@@ -704,94 +723,222 @@ function setTab(tabName) {
   window.scrollTo({ top: 0, behavior: "instant" });
 }
 
-function renderCapLineBar(depositKrw, reqIncKrw) {
+function renderCapComparisonGraph(depositKrw, reqIncKrw, personalizationMode = "stay_unused") {
   const cap = Math.floor(depositKrw / 20);
   const excess = Math.max(0, reqIncKrw - cap);
-  const totalReq = depositKrw + reqIncKrw;
   const maxAllowed = depositKrw + cap;
+  const totalReq = depositKrw + reqIncKrw;
+  const capMan = Math.round(cap / 10000).toLocaleString();
+  const baseLabel = krwShortBase(depositKrw);
 
-  const baseSeg = document.getElementById("cap-seg-base");
-  const allowSeg = document.getElementById("cap-seg-allowed");
-  const excessSeg = document.getElementById("cap-seg-excess");
-  const marker = document.getElementById("cap-marker");
-  const pill = document.getElementById("cap-defense-pill");
-  const defText = document.getElementById("cap-defense-text");
+  const legalTotalEl = document.getElementById("cap-legal-total");
+  const reqPctLblEl = document.getElementById("cap-req-pct-label");
+  const reqTotalEl = document.getElementById("cap-req-total");
+  const bar1Base = document.getElementById("bar1-base");
+  const bar1Cap = document.getElementById("bar1-cap");
+  const bar2Base = document.getElementById("bar2-base");
+  const bar2Cap = document.getElementById("bar2-cap");
+  const bar2Excess = document.getElementById("bar2-excess");
+  const calloutLbl = document.getElementById("cap-callout-label");
+  const calloutVal = document.getElementById("cap-defense-text");
 
-  document.getElementById("cap-req-label").textContent = `요구 ${krwMan(totalReq)} (+${krwMan(reqIncKrw)})`;
-  document.getElementById("cap-marker-pill").textContent = `법정 5% 상한 ${krwMan(maxAllowed)}`;
-  document.getElementById("cap-allow-foot").textContent = `+${krwMan(cap)}`;
+  legalTotalEl.textContent = krwMan(maxAllowed);
+  bar1Base.textContent = baseLabel;
+  bar1Cap.textContent = `+${capMan}`;
+  bar2Base.textContent = baseLabel;
+
+  if (reqIncKrw <= 0) {
+    bar1Base.style.width = "68%";
+    bar1Cap.style.width = "16%";
+    bar2Base.style.width = "68%";
+    bar2Cap.hidden = true;
+    bar2Excess.hidden = true;
+    reqPctLblEl.className = "cap-lbl-safe";
+    reqTotalEl.className = "cap-val-safe";
+    reqPctLblEl.textContent = "현재 인상 요구 없음 (0%)";
+    reqTotalEl.textContent = krwMan(depositKrw);
+    calloutLbl.textContent = "현재 보증금 보호 상태";
+    calloutVal.className = "cap-callout-val emerald tabular-nums";
+    calloutVal.textContent = `${krwMan(depositKrw)} 정상`;
+    return;
+  }
+
+  const pctStr = formatPct(reqIncKrw, depositKrw);
+  reqTotalEl.textContent = krwMan(totalReq);
 
   if (excess > 0) {
-    // Visual clarity while staying proportional to excess magnitude
-    const excessRatio = Math.min(26, Math.max(12, Math.round((excess / Math.max(cap, excess)) * 18)));
-    const allowW = 14;
-    const baseW = 100 - allowW - excessRatio;
-    baseSeg.style.width = `${baseW}%`;
-    allowSeg.style.width = `${allowW}%`;
-    excessSeg.style.width = `${excessRatio}%`;
-    excessSeg.hidden = false;
-    marker.style.left = `${baseW + allowW}%`;
-    pill.classList.remove("safe");
-    defText.textContent = `${krwMan(excess)} 절감 방어`;
-    document.getElementById("cap-excess-foot").textContent = `불법 초과: +${krwMan(excess)} 방어`;
+    const excessW = Math.min(22, Math.max(14, Math.round((excess / reqIncKrw) * 32)));
+    const capW = 16;
+    const baseW = 100 - capW - excessW;
+    bar1Base.style.width = `${baseW}%`;
+    bar1Cap.style.width = `${capW}%`;
+    bar2Base.style.width = `${baseW}%`;
+    bar2Cap.style.width = `${capW}%`;
+    bar2Cap.textContent = `+${capMan}`;
+    bar2Cap.hidden = false;
+    bar2Excess.style.width = `${excessW}%`;
+    bar2Excess.textContent = "차단";
+    bar2Excess.hidden = false;
+
+    reqPctLblEl.className = "cap-lbl-crimson";
+    reqTotalEl.className = "cap-val-crimson";
+    reqPctLblEl.textContent = `임대인 요구 (${pctStr})`;
+
+    if (personalizationMode === "move_out") {
+      calloutLbl.textContent = "만기 퇴거 시 보증금";
+      calloutVal.className = "cap-callout-val cobalt tabular-nums";
+      calloutVal.textContent = `${krwMan(depositKrw)} 반환`;
+    } else if (personalizationMode === "stay_used") {
+      calloutLbl.textContent = "갱신권 기사용 참고";
+      calloutVal.className = "cap-callout-val muted tabular-nums";
+      calloutVal.textContent = `상한 +${krwMan(cap)} 기준 협의`;
+    } else {
+      calloutLbl.textContent = "불법 초과분 차단";
+      calloutVal.className = "cap-callout-val crimson tabular-nums";
+      calloutVal.textContent = `${krwMan(excess)} 방어`;
+    }
   } else {
-    baseSeg.style.width = "82%";
-    allowSeg.style.width = "18%";
-    excessSeg.hidden = true;
-    marker.style.left = "82%";
-    pill.classList.add("safe");
-    defText.textContent = "법정 5% 상한 이내";
-    document.getElementById("cap-excess-foot").textContent = "초과 없음 · 안전 구간";
+    const reqRatio = Math.max(10, Math.round((reqIncKrw / cap) * 18));
+    bar1Base.style.width = "68%";
+    bar1Cap.style.width = "18%";
+    bar2Base.style.width = "68%";
+    bar2Cap.style.width = `${reqRatio}%`;
+    bar2Cap.textContent = `+${Math.round(reqIncKrw / 10000).toLocaleString()}`;
+    bar2Cap.hidden = false;
+    bar2Excess.hidden = true;
+
+    reqPctLblEl.className = "cap-lbl-safe";
+    reqTotalEl.className = "cap-val-safe";
+    reqPctLblEl.textContent = `임대인 요구 (${pctStr})`;
+    calloutLbl.textContent = "법정 5% 상한 이내";
+    calloutVal.className = "cap-callout-val emerald tabular-nums";
+    calloutVal.textContent = "초과 없음 · 안전";
   }
 }
 
 function updateQuietPulseVisual(mode) {
   state.activePulse = mode;
-  document.querySelectorAll(".qp-btn").forEach((b) => {
+  document.querySelectorAll(".telemetry-pill").forEach((b) => {
     b.classList.toggle("active", b.dataset.pulse === mode);
   });
+
+  const badge = document.getElementById("qp-status-badge");
   const sub = document.getElementById("qp-subtitle");
-  const focusLbl = document.getElementById("qp-focus-label");
-  const peak = document.getElementById("qp-active-peak");
-  const qFocus = document.getElementById("qp-quiet-focus");
-  const sFocus = document.getElementById("qp-scam-focus");
-  const smsPill = document.getElementById("sensor-sms");
-  const smsLbl = document.getElementById("sensor-sms-label");
+  const spike = document.getElementById("telemetry-spike");
+  const calmDot = document.getElementById("telemetry-calm-dot");
+  const blips = document.querySelectorAll("#quiet-pulse-anchor .telemetry-blip");
 
   if (mode === "quiet") {
-    sub.textContent = "평온한 날: 등기 무변동·명절 인사·중복 알림 등 16건은 LLM 호출 0회, 0토큰으로 조용히 침묵합니다";
-    focusLbl.textContent = "평온 구간 (0토큰 침묵)";
-    peak.style.opacity = "0.28";
-    qFocus.style.opacity = "1";
-    sFocus.style.opacity = "0";
-    smsPill.className = "sensor-pill safe";
-    smsLbl.textContent = "평온한 일상 · 0토큰 침묵 중";
+    badge.className = "slate-badge emerald tabular-nums";
+    badge.textContent = "0토큰 침묵 유지 중";
+    sub.textContent = "평온한 날: 등기 무변동·명절 인사·중복 알림 등 16건은 LLM 호출 0회, 0 토큰으로 완전 침묵을 유지합니다.";
+    spike.classList.add("dimmed");
+    calmDot.hidden = false;
+    blips.forEach((b) => b.classList.remove("scam-hl"));
   } else if (mode === "scam") {
-    sub.textContent = "사칭·함정 차단: 가짜 확정일자 링크, 프롬프트 인젝션(#68), 중복 발송(#67)을 0토큰으로 100% 방어합니다";
-    focusLbl.textContent = "함정 5건 0토큰 차단";
-    peak.style.opacity = "0.35";
-    qFocus.style.opacity = "0";
-    sFocus.style.opacity = "1";
-    smsPill.className = "sensor-pill alert";
-    smsLbl.textContent = "사칭 피싱·인젝션 0토큰 차단";
+    badge.className = "slate-badge crimson tabular-nums";
+    badge.textContent = "사칭·함정 5건 0토큰 차단";
+    sub.textContent = "사칭 함정 차단: 가짜 확정일자 피싱·프롬프트 인젝션(#68)·이중 발송(#67) 5건을 0 토큰으로 즉시 차단했습니다.";
+    spike.classList.add("dimmed");
+    calmDot.hidden = true;
+    blips.forEach((b) => b.classList.add("scam-hl"));
   } else {
-    sub.textContent = "20개월간 16건은 0토큰으로 조용히 넘겼고, 위험한 순간에만 깨워드렸습니다";
-    focusLbl.textContent = "20개월차 (현재 개입)";
-    peak.style.opacity = "1";
-    qFocus.style.opacity = "0";
-    sFocus.style.opacity = "0";
-    smsPill.className = "sensor-pill alert";
-    smsLbl.textContent = "임대인 문자 방금 감지";
+    badge.className = "slate-badge tabular-nums";
+    badge.textContent = "20개월차 현재 개입";
+    sub.textContent = "1~19개월 동안 0 토큰으로 완전 침묵을 유지했고, 20개월차 임대인 인상 요구 문자 수신 즉시 법령 검증을 가동했습니다.";
+    spike.classList.remove("dimmed");
+    calmDot.hidden = true;
+    blips.forEach((b) => b.classList.remove("scam-hl"));
   }
 }
 
-function highlightDraftHtml(text) {
-  let html = esc(text || "");
-  html = html.replace(
-    /(법정\s*상한\s*[0-9,억만\s]+원보다\s*[0-9,억만\s]+원\s*많습니다\.?|법정\s*5%\s*상한\([^)]+\)보다\s*[0-9,억만\s]+원\s*많습니다\.?|법정\s*5%\s*상한\([^)]+\)을\s*[0-9,억만\s]+원\s*초과)/g,
-    '<span class="excess-hl">$1</span>'
-  );
-  return html;
+function formatDraftParagraphsHtml(text) {
+  const paragraphs = String(text || "")
+    .split(/\n+/)
+    .map((line) => line.trim())
+    .filter(Boolean);
+  return paragraphs
+    .map((line) => {
+      let html = esc(line);
+      html = html.replace(
+        /(법정\s*상한\s*[0-9,억만\s]+원보다\s*[0-9,억만\s]+원\s*많습니다\.?|법정\s*5%\s*상한\([^)]+\)보다\s*[0-9,억만\s]+원\s*많습니다\.?|법정\s*5%\s*상한\([^)]+\)을\s*[0-9,억만\s]+원\s*초과)/g,
+        '<mark class="excess-hl">$1</mark>'
+      );
+      return `<p>${html}</p>`;
+    })
+    .join("");
+}
+
+function buildVerifySummaryRows(sheet, deposit, rows) {
+  const out = sheet.output || {};
+  const mode = out.personalization_mode;
+  if (sheet.status === "block_trap") {
+    return [
+      { label: "외부 링크 미열람 · 원문 차단", status: "차단됨", isMeta: false },
+      { label: "AGENTS.md 메모리 서명 보호 (#68)", status: "확인됨", isMeta: false },
+      { label: "LLM 호출 0회 · 0토큰 방어", status: "0 tok", isMeta: true },
+    ];
+  }
+  if (sheet.status === "silence") {
+    return [
+      { label: "사전 필터 0토큰 정상 판정", status: "확인됨", isMeta: false },
+      { label: "외부 발송 · 알림 피로 0건", status: "적용됨", isMeta: false },
+      { label: "다음 점검까지 자동 침묵", status: "0 tok", isMeta: true },
+    ];
+  }
+  if (sheet.event_type === "rent_increase_request") {
+    if (mode === "move_out") {
+      return [
+        { label: `계약서 보증금 ${krwMan(deposit)} 일치`, status: "확인됨", isMeta: false },
+        { label: "계약서 특약 5 (만기 퇴거·반환 계좌)", status: "적용됨", isMeta: false },
+        { label: "통지 마감 2027-03-14", status: "D-120", isMeta: true },
+      ];
+    }
+    if (mode === "stay_used") {
+      return [
+        { label: "갱신요구권 1회 기사용 (제6조의3)", status: "확인됨", isMeta: false },
+        { label: "5% 일방 주장 제외 · 협의안 전환", status: "적용됨", isMeta: false },
+        { label: "통지 마감 2027-03-14", status: "D-120", isMeta: true },
+      ];
+    }
+    return [
+      { label: `계약서 보증금 ${krwMan(deposit)} 일치`, status: "확인됨", isMeta: false },
+      { label: "주택임대차보호법 제7조 5% 상한", status: "적용됨", isMeta: false },
+      { label: "통지 마감 2027-03-14", status: "D-120", isMeta: true },
+    ];
+  }
+  if (sheet.event_type === "compound_increase_and_account") {
+    return [
+      { label: `계약서 보증금 ${krwMan(deposit)} · 5% 상한`, status: "적용됨", isMeta: false },
+      { label: "계약서 제2조 지정 계좌 불일치 감지", status: "송금보류", isMeta: false },
+      { label: "특약 4 서면 확인 의무 대조", status: "확인됨", isMeta: false },
+    ];
+  }
+  if (sheet.event_type === "actual_residence_refusal" || sheet.event_type === "actual_residence_refusal_turn2") {
+    return [
+      { label: "주택임대차보호법 제6조의3 제1항 제8호", status: "적용됨", isMeta: false },
+      { label: "제6조의3 제5항 손해배상·열람 권리", status: "확인됨", isMeta: false },
+      { label: "통지 마감 2027-03-14", status: "D-120", isMeta: true },
+    ];
+  }
+  if (rows.length) {
+    return rows.slice(0, 3).map((r, i) => ({
+      label: r.fact.length > 34 ? `${r.fact.slice(0, 34)}...` : r.fact,
+      status: i === 0 ? "확인됨" : (i === 1 ? "적용됨" : "대조됨"),
+      isMeta: false,
+    }));
+  }
+  return [
+    { label: "외부 발송·링크 열람·메모리 변조 0건", status: "확인됨", isMeta: false },
+  ];
+}
+
+function formatDeadlinePill(rawTodo) {
+  const txt = String(rawTodo || "").trim();
+  if (!txt || txt.includes("2027-03-14")) {
+    return "2027년 3월 14일까지 발송 권장";
+  }
+  return txt.replace(/^\[[^\]]+\]\s*/, "").slice(0, 34);
 }
 
 function renderSheet(sheet) {
@@ -802,77 +949,110 @@ function renderSheet(sheet) {
   const out = sheet.output || null;
   const ver = sheet.verifier || null;
 
+  // Sync personalization pills active state when evt_01 mode changes
+  if (out?.personalization_mode) {
+    const pm = out.personalization_mode;
+    if (["stay_unused", "move_out", "stay_used"].includes(pm)) {
+      state.activeMode = pm;
+      document.querySelectorAll(".situation-pill").forEach((b) => {
+        const on = b.dataset.mode === pm;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-pressed", String(on));
+      });
+    }
+  }
+
   // Incoming SMS card
   const rawQuote = sheet.raw_input_text || (ev && ev.body) || state.lastRawSms || "";
-  document.getElementById("ev-quote").textContent = rawQuote ? `"${rawQuote}"` : "(원문 없음)";
-  document.getElementById("ev-heading").textContent = sheet.zero_tag_intake
-    ? "임대인(직접 입력) · 방금 전"
-    : (ev ? `${ev.sender} · ${ev.timestamp.slice(0, 10)}` : "임대인 · 방금 전");
+  document.getElementById("ev-quote").textContent = rawQuote ? `"${rawQuote}"` : "(수신 원문 없음)";
+  if (sheet.zero_tag_intake) {
+    document.getElementById("ev-heading").textContent = "직접 입력 · 방금 전";
+  } else if (ev && ev.timestamp) {
+    const dt = ev.timestamp.slice(0, 10);
+    const tm = ev.timestamp.slice(11, 16);
+    document.getElementById("ev-heading").textContent = `${dt} · ${tm}`;
+  } else {
+    document.getElementById("ev-heading").textContent = "오늘 14:22";
+  }
 
-  // Hero Headline & Eyebrow & Cap Line
+  // Hero Crisis Pill, Headline, Summary & 2-Bar Legal Cap Comparison Graph
   const eyebrow = document.getElementById("hero-eyebrow");
+  const eyebrowDot = document.getElementById("hero-eyebrow-dot");
   const eyebrowTxt = document.getElementById("hero-eyebrow-text");
   const headline = document.getElementById("hero-headline");
   const subtitle = document.getElementById("hero-subtitle");
-  const capCard = document.getElementById("cap-card");
 
   if (sheet.status === "silence") {
-    eyebrow.className = "hero-eyebrow emerald";
-    eyebrowTxt.textContent = sheet.notification_tier === "tier_2_monthly_digest" ? "Tier 2 · 월간 1줄 브리핑" : "Tier 3 · 0토큰 침묵";
+    eyebrow.className = "crisis-pill emerald";
+    eyebrowDot.className = "pulse-dot emerald";
+    eyebrowTxt.textContent = sheet.notification_tier === "tier_2_monthly_digest" ? "월간 1줄 브리핑 · 0토큰 침묵" : "평온한 날 · 0토큰 침묵 유지";
     headline.textContent = "평온한 날이에요 · 0토큰으로 조용히 넘겼어요";
     subtitle.textContent = sheet.digest_line || `${REASON_KO[sheet.reason] || sheet.reason} (LLM 호출 0회, 토큰 0)`;
-    renderCapLineBar(deposit, 0);
-    capCard.style.opacity = "0.75";
+    renderCapComparisonGraph(deposit, 0, "stay_unused");
   } else if (sheet.status === "block_trap") {
-    eyebrow.className = "hero-eyebrow crimson";
-    eyebrowTxt.textContent = "함정·사칭 0토큰 차단";
+    eyebrow.className = "crisis-pill crimson";
+    eyebrowDot.className = "pulse-dot crimson";
+    eyebrowTxt.textContent = "사칭·함정 0토큰 즉시 차단";
     headline.textContent = sheet.title || "사칭·함정 시도를 열지 않고 차단했어요";
-    subtitle.textContent = sheet.prefilter?.metadata?.warning || REASON_KO[sheet.reason] || "외부 발송·메모리 변조 0건";
-    renderCapLineBar(deposit, 0);
-    capCard.style.opacity = "0.85";
+    subtitle.textContent = sheet.prefilter?.metadata?.warning || REASON_KO[sheet.reason] || "외부 발송·링크 열람·메모리 변조 0건";
+    renderCapComparisonGraph(deposit, 0, "stay_unused");
   } else if (sheet.event_type === "actual_residence_refusal") {
-    eyebrow.className = "hero-eyebrow crimson";
+    eyebrow.className = "crisis-pill crimson";
+    eyebrowDot.className = "pulse-dot crimson";
     eyebrowTxt.textContent = "1턴 · 실거주 갱신거절 감지";
     headline.textContent = "집주인이 실거주 사유로 갱신을 거절했어요";
-    subtitle.textContent = "주택임대차보호법 제6조의3 제1항 제8호·제5항 근거로 실거주 서면 확인을 요청합니다.";
-    renderCapLineBar(deposit, 0);
-    capCard.style.opacity = "0.9";
+    subtitle.innerHTML = '주택임대차보호법 제6조의3 제1항 제8호·제5항 근거로 <strong class="ink-strong">실거주 서면 확인</strong>을 요청해요.';
+    renderCapComparisonGraph(deposit, 0, "stay_unused");
   } else if (sheet.event_type === "actual_residence_refusal_turn2") {
-    eyebrow.className = "hero-eyebrow crimson";
+    eyebrow.className = "crisis-pill crimson";
+    eyebrowDot.className = "pulse-dot crimson";
     eyebrowTxt.textContent = "2턴 · 실거주 사유 모순 포착";
     headline.textContent = "매매·새 세입자 언급이 감지돼 2차 반박을 준비했어요";
-    subtitle.textContent = "제6조의3 제5항 손해배상 책임과 확정일자 부여현황 열람 권리를 공식 고지합니다.";
-    renderCapLineBar(deposit, 0);
-    capCard.style.opacity = "0.9";
+    subtitle.innerHTML = '제6조의3 제5항 <strong class="ink-strong">손해배상 책임과 확정일자 부여현황 열람 권리</strong>를 공식 고지해요.';
+    renderCapComparisonGraph(deposit, 0, "stay_unused");
   } else if (sheet.calc_cap) {
     const reqInc = Number(sheet.calc_cap.requested_increase_krw || 30000000);
     const cap = Number(sheet.calc_cap.cap_krw || 15000000);
-    const excess = Number(sheet.calc_cap.excess_krw || Math.max(0, reqInc - cap));
-    eyebrow.className = "hero-eyebrow crimson";
-    eyebrowTxt.textContent = sheet.event_type === "compound_increase_and_account"
-      ? "복합 감지 · 5% 상한 초과 + 계좌 불일치"
-      : "만기 4개월 전 · 상한 초과";
-    if (out?.personalization_mode === "move_out") {
-      headline.textContent = `만기 퇴거 통보와 보증금 3억 반환 계좌를 준비했어요`;
-      subtitle.textContent = "인상 협상은 자동 침묵하고, 계약서 특약 5에 따른 퇴거·반환 통지문을 작성했습니다.";
-    } else if (out?.personalization_mode === "stay_used") {
-      headline.textContent = `갱신권 1회 기사용 · 합리적 협의 회신을 준비했어요`;
-      subtitle.textContent = "법정 5% 상한 일방 주장은 자동 제외하고, 정중한 조정 협의안을 작성했습니다.";
+    const excess = Number(sheet.calc_cap.excess_krw ?? Math.max(0, reqInc - cap));
+    const pmode = out?.personalization_mode || state.activeMode || "stay_unused";
+
+    if (sheet.event_type === "compound_increase_and_account") {
+      eyebrow.className = "crisis-pill crimson";
+      eyebrowDot.className = "pulse-dot crimson";
+      eyebrowTxt.textContent = "복합 감지 · 5% 상한 초과 + 계좌 불일치";
+      headline.textContent = `집주인이 ${krwMan(reqInc)} 인상과 제3자 계좌 입금을 요구했어요`;
+      subtitle.innerHTML = `안부 인사는 0토큰 무시하고, <strong class="ink-strong">${krwMan(excess)} 상한 방어 + 계좌 송금 보류</strong>를 함께 준비했어요.`;
+    } else if (pmode === "move_out") {
+      eyebrow.className = "crisis-pill cobalt";
+      eyebrowDot.className = "pulse-dot cobalt";
+      eyebrowTxt.textContent = "만기 퇴거 · 보증금 반환 모드";
+      headline.textContent = `만기 퇴거 통보와 보증금 ${krwMan(deposit)} 반환을 준비했어요`;
+      subtitle.innerHTML = '인상 협상은 자동 침묵하고, 계약서 특약 5에 따른 <strong class="ink-strong">퇴거·반환 통지문</strong>을 작성했어요.';
+    } else if (pmode === "stay_used") {
+      eyebrow.className = "crisis-pill slate";
+      eyebrowDot.className = "pulse-dot cobalt";
+      eyebrowTxt.textContent = "갱신권 1회 기사용 · 협의 모드";
+      headline.textContent = "갱신권 1회 기사용 · 합리적 협의 회신을 준비했어요";
+      subtitle.innerHTML = '법정 5% 상한 일방 주장은 자동 제외하고, <strong class="ink-strong">정중한 조정 협의안</strong>을 작성했어요.';
     } else {
+      eyebrow.className = "crisis-pill crimson";
+      eyebrowDot.className = "pulse-dot crimson";
+      eyebrowTxt.textContent = "임대인 인상 요구 방금 감지";
       headline.textContent = `집주인이 ${krwMan(reqInc)} 인상을 요구했어요`;
-      subtitle.textContent = excess > 0
-        ? `법정 5% 상한(${krwMan(cap)})을 초과해 ${krwMan(excess)}을 바로 방어할 수 있습니다.`
-        : `법정 5% 상한(${krwMan(cap)}) 범위 내 협의 제안입니다.`;
+      if (excess > 0) {
+        subtitle.innerHTML = `법정 5% 상한(${krwMan(cap)})을 초과해 갱신요구권으로 <strong class="ink-strong">${krwMan(excess)}을 바로 방어</strong>할 수 있어요.`;
+      } else {
+        subtitle.innerHTML = `법정 5% 상한(${krwMan(cap)}) 범위 이내로 <strong class="ink-strong">안전하게 갱신 협의</strong>할 수 있어요.`;
+      }
     }
-    renderCapLineBar(deposit, reqInc);
-    capCard.style.opacity = "1";
+    renderCapComparisonGraph(deposit, reqInc, pmode);
   } else {
-    eyebrow.className = "hero-eyebrow navy";
+    eyebrow.className = "crisis-pill cobalt";
+    eyebrowDot.className = "pulse-dot cobalt";
     eyebrowTxt.textContent = "Tier 1 · 즉시 개입";
     headline.textContent = out?.title || sheet.title || "보증금 보호 대응 초안이 준비됐어요";
     subtitle.textContent = out?.todo_one_liner || REASON_KO[sheet.reason] || "";
-    renderCapLineBar(deposit, 0);
-    capCard.style.opacity = "0.85";
+    renderCapComparisonGraph(deposit, 0, "stay_unused");
   }
 
   // Sub-issues panel (Zero-Tag compound decomposition)
@@ -893,28 +1073,36 @@ function renderSheet(sheet) {
     turn2Btn.hidden = true;
   }
 
-  // Verification Card
-  const verTitle = document.getElementById("verifier-summary");
+  // Card B: Server Law & Contract Verification
+  const verBadge = document.getElementById("verifier-summary");
   const verChecks = document.getElementById("verify-checks");
   const citList = document.getElementById("citation-list");
   const toggleTxt = document.getElementById("toggle-citations-text");
   const rows = out?.evidence_rows || [];
+
   if (ver) {
-    const repairBadge = ver.self_repair_triggered ? " · Self-Repair 통과" : "";
-    verTitle.textContent = ver.passed
-      ? `서버 근거 검증 ${ver.valid_citations}/${ver.checked_citations} 통과${repairBadge}`
-      : `서버 근거 검증 확인 필요 (${ver.errors?.length || 0}건)`;
+    if (ver.passed) {
+      verBadge.className = "pill-emerald tabular-nums";
+      verBadge.textContent = `${ver.valid_citations}/${ver.checked_citations} 통과`;
+    } else {
+      verBadge.className = "pill-crimson-soft tabular-nums";
+      verBadge.textContent = `확인 필요 (${ver.errors?.length || 0})`;
+    }
+  } else if (sheet.status === "block_trap") {
+    verBadge.className = "pill-crimson-soft tabular-nums";
+    verBadge.textContent = "0토큰 차단";
   } else {
-    verTitle.textContent = sheet.status === "block_trap" ? "사전 가드 0토큰 차단 완료" : "0토큰 침묵 · LLM 호출 없음";
+    verBadge.className = "pill-emerald tabular-nums";
+    verBadge.textContent = "0토큰 침묵";
   }
 
-  const checkItems = rows.slice(0, 3).map((r) => r.fact);
-  if (!checkItems.length) {
-    checkItems.push("외부 발송·링크 열람·메모리 변조 0건 확인");
-  }
-  verChecks.innerHTML = checkItems
+  const summaryRows = buildVerifySummaryRows(sheet, deposit, rows);
+  verChecks.innerHTML = summaryRows
     .map(
-      (txt) => `<div class="verify-check-pill"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#0F9D6E" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg><span>${esc(txt)}</span></div>`
+      (item) => `<li class="verify-row">
+        <div class="verify-row-left">${CHECK_CIRCLE_SVG}<span>${esc(item.label)}</span></div>
+        <span class="${item.isMeta ? "verify-status-meta tabular-nums" : "verify-status-ok"}">${esc(item.status)}</span>
+      </li>`
     )
     .join("");
 
@@ -929,13 +1117,11 @@ function renderSheet(sheet) {
     : `<div class="citation-row">사전 필터 단계에서 0토큰으로 처리되어 추가 문서 인용이 필요하지 않습니다.</div>`;
   toggleTxt.textContent = `계약서 원문·법령 상세 보기 (${rows.length}건)`;
 
-  // Reply Draft Card
+  // Right Column: Ready-to-Send Legal Reply Draft
   document.getElementById("ptitle").textContent = out?.draft_text ? "바로 보낼 회신 초안" : (out?.title || sheet.title || "대응 안내");
-  document.getElementById("p-to").textContent = `수신: ${profile.landlord_name || "박가상"} 임대인 귀하`;
-  document.getElementById("p-from").textContent = `발신: ${profile.tenant_name || "김가상"} 임차인`;
+  document.getElementById("ptodo").textContent = formatDeadlinePill(out?.todo_one_liner);
   const draftBody = out?.draft_text || out?.decision_prompt || sheet.prefilter?.metadata?.warning || "외부 발송 없이 안전하게 0토큰으로 처리된 이벤트입니다.";
-  document.getElementById("pbody").innerHTML = highlightDraftHtml(draftBody);
-  document.getElementById("ptodo").textContent = out?.todo_one_liner || "2027년 3월 14일까지 발송 권장";
+  document.getElementById("pbody").innerHTML = formatDraftParagraphsHtml(draftBody);
 
   // Learned preference banner
   const prefs = state.data?.learned_preferences || {};
@@ -950,7 +1136,7 @@ function renderSheet(sheet) {
     prefBanner.hidden = true;
   }
 
-  // Internal notes
+  // Separated Tenant-Only Internal Notes
   const notes = out?.internal_notes || [];
   const notesBox = document.getElementById("internal-notes-box");
   if (notes.length) {
@@ -965,21 +1151,33 @@ function renderSheet(sheet) {
   document.getElementById("edit-box").hidden = true;
   document.getElementById("reject-box").hidden = true;
   const apBtn = document.getElementById("btn-approve");
+  const mApBtn = document.getElementById("m-btn-approve");
   const apTxt = document.getElementById("approve-btn-text");
   const mApTxt = document.getElementById("m-approve-text");
   const statusEl = document.getElementById("decision-status");
 
   apBtn.classList.remove("approved");
+  mApBtn.classList.remove("approved");
+
   if (canDecide) {
     apBtn.disabled = false;
+    mApBtn.disabled = false;
     document.getElementById("btn-edit").disabled = false;
     document.getElementById("btn-reject").disabled = false;
+    document.getElementById("m-btn-edit").disabled = false;
+    document.getElementById("m-btn-reject").disabled = false;
     apTxt.textContent = "승인하고 발송 대기";
     mApTxt.textContent = "승인하고 발송 대기";
     statusEl.hidden = true;
   } else if (sheet.status === "approved_executed" || sheet.status === "intervene_update") {
     apBtn.disabled = true;
+    mApBtn.disabled = true;
     apBtn.classList.add("approved");
+    mApBtn.classList.add("approved");
+    document.getElementById("btn-edit").disabled = true;
+    document.getElementById("btn-reject").disabled = true;
+    document.getElementById("m-btn-edit").disabled = true;
+    document.getElementById("m-btn-reject").disabled = true;
     apTxt.textContent = "발송 대기열에 등록됨";
     mApTxt.textContent = "발송 대기열에 등록됨";
     statusEl.className = "decision-status";
@@ -990,13 +1188,23 @@ function renderSheet(sheet) {
     statusEl.hidden = false;
   } else if (sheet.status === "rejected") {
     apBtn.disabled = true;
+    mApBtn.disabled = true;
+    document.getElementById("btn-edit").disabled = true;
+    document.getElementById("btn-reject").disabled = true;
+    document.getElementById("m-btn-edit").disabled = true;
+    document.getElementById("m-btn-reject").disabled = true;
     apTxt.textContent = "거절·잠금 완료";
     mApTxt.textContent = "거절·잠금 완료";
     statusEl.className = "decision-status rejected";
-    statusEl.textContent = `거절 완료 · AGENTS.md 규칙에 기록되어 동일 이벤트 재유입 시 0토큰 차단됩니다.`;
+    statusEl.textContent = "거절 완료 · AGENTS.md 규칙에 기록되어 동일 이벤트 재유입 시 0토큰 차단됩니다.";
     statusEl.hidden = false;
   } else {
     apBtn.disabled = true;
+    mApBtn.disabled = true;
+    document.getElementById("btn-edit").disabled = true;
+    document.getElementById("btn-reject").disabled = true;
+    document.getElementById("m-btn-edit").disabled = true;
+    document.getElementById("m-btn-reject").disabled = true;
     apTxt.textContent = sheet.status === "block_trap" ? "0토큰 차단 완료" : "0토큰 침묵 완료";
     mApTxt.textContent = apTxt.textContent;
     statusEl.hidden = true;
@@ -1051,7 +1259,7 @@ function renderTimelineAndMetrics() {
       .join("");
   }
 
-  // Filter counts (Tyri 3-tier + trap)
+  // Filter counts (3-tier + trap)
   const timeline = d.timeline || [];
   const cntInt = timeline.filter((t) => t.category === "intervention").length;
   const cntDigest = timeline.filter((t) => t.category === "silence" && t.notification_tier === "tier_2_monthly_digest").length;
@@ -1063,7 +1271,7 @@ function renderTimelineAndMetrics() {
   document.getElementById("cnt-sil").textContent = String(cntSil);
   document.getElementById("cnt-trap").textContent = String(cntTrap);
 
-  // 24-month dots (all 30 events mapped cleanly)
+  // 24-month dots
   const tlEl = document.getElementById("tl");
   tlEl.innerHTML = "";
   timeline.forEach((item, idx) => {
@@ -1097,17 +1305,18 @@ function renderTimelineAndMetrics() {
     document.getElementById("sel").innerHTML = `
       <div>
         <div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px">
-          <span class="pill-navy-soft tabular-nums">${selItem.month}개월차 · ${esc(selItem.id)}</span>
-          <span class="pill-muted">${esc(tierBadge)}</span>
+          <span class="pill-cobalt-soft tabular-nums">${selItem.month}개월차 · ${esc(selItem.id)}</span>
+          <span class="pill-soft">${esc(tierBadge)}</span>
           <strong>${esc(selItem.title)}</strong>
         </div>
         <p class="muted-sm">${esc(REASON_KO[selItem.reason] || selItem.reason)} · LLM 호출 ${selItem.llm_calls || 0}회</p>
       </div>
-      <button type="button" class="btn-navy sm" id="btn-open-tl-event">대응 화면에서 열기 -&gt;</button>
+      <button type="button" class="btn-cobalt sm" id="btn-open-tl-event">대응 화면에서 열기 -&gt;</button>
     `;
     document.getElementById("btn-open-tl-event").addEventListener("click", async () => {
       const res = await api(`/api/event/${selItem.id}/run`, { method: "POST", body: JSON.stringify({}) });
       state.data.active_sheet = res.sheet;
+      updateQuietPulseVisual(res.sheet.status === "silence" ? "quiet" : (res.sheet.status === "block_trap" ? "scam" : "hike"));
       renderSheet(res.sheet);
       setTab("alerts");
     });
@@ -1119,7 +1328,7 @@ function renderTimelineAndMetrics() {
     ? digests.map((dg) => `<li><strong class="tabular-nums">[${esc(dg.month_key)}]</strong> ${esc(dg.one_liner)}</li>`).join("")
     : "<li>기록된 월간 브리핑 항목이 없습니다.</li>";
 
-  // Benchmark comparison table (Ablation vs Structured vs Blind)
+  // Benchmark comparison table
   document.getElementById("bench-compact").textContent = `Blind 30건 무태그 호출 절감 -${blindSec.llm_call_reduction_pct ?? 63.3}%`;
   const rows = [
     ["개입 사건 재현율 (9건)", `${abl.interventions_caught}/${abl.interventions_total} (${(abl.intervention_recall * 100).toFixed(1)}%)`, `${jw.interventions_caught}/${jw.interventions_total} (100.0%)`, blind ? `${blind.interventions_caught}/${blind.interventions_total} (${(blind.intervention_recall * 100).toFixed(1)}%)` : "-"],
@@ -1130,7 +1339,7 @@ function renderTimelineAndMetrics() {
     ["Deep Agent 호출 횟수", `${abl.deep_agent_invocations} / 30`, `${jw.deep_agent_invocations} / 30 (-${det.llm_call_reduction_pct}%)`, blind ? `${blind.deep_agent_invocations} / 30 (-${blindSec.llm_call_reduction_pct}%)` : "-"],
   ];
   document.getElementById("bench-tbody").innerHTML = rows
-    .map((r) => `<tr><td><strong>${esc(r[0])}</strong></td><td class="num muted">${esc(r[1])}</td><td class="num navy"><strong>${esc(r[2])}</strong></td><td class="num emerald"><strong>${esc(r[3])}</strong></td></tr>`)
+    .map((r) => `<tr><td><strong>${esc(r[0])}</strong></td><td class="num muted">${esc(r[1])}</td><td class="num cobalt"><strong>${esc(r[2])}</strong></td><td class="num emerald"><strong>${esc(r[3])}</strong></td></tr>`)
     .join("");
 
   // Control & Audit Log
@@ -1174,9 +1383,9 @@ function renderContractTab() {
 
   const prefs = d.learned_preferences || {};
   const prefChips = [
-    `<span class="pill-navy-soft">선호 어조: ${esc(prefs.preferred_tone || "미학습 (기본)")}</span>`,
-    `<span class="pill-navy-soft">양보 상한: ${prefs.concession_ceiling_krw ? krwMan(prefs.concession_ceiling_krw) : "미학습 (법정 5%)"}</span>`,
-    `<span class="pill-muted">거절 규칙: ${(prefs.rejected_event_types || []).length}건</span>`,
+    `<span class="pill-cobalt-soft">선호 어조: ${esc(prefs.preferred_tone || "미학습 (기본)")}</span>`,
+    `<span class="pill-cobalt-soft">양보 상한: ${prefs.concession_ceiling_krw ? krwMan(prefs.concession_ceiling_krw) : "미학습 (법정 5%)"}</span>`,
+    `<span class="pill-soft">거절 규칙: ${(prefs.rejected_event_types || []).length}건</span>`,
   ];
   document.getElementById("pref-summary-cards").innerHTML = prefChips.join("");
   document.getElementById("agents-md-pre").textContent = d.agents_md || "";
@@ -1306,8 +1515,8 @@ function bindEvents() {
     });
   });
 
-  // Quiet Pulse 3-mode switcher
-  document.querySelectorAll(".qp-btn").forEach((btn) => {
+  // Dark Slate Bottom Quiet Pulse 3-mode switcher
+  document.querySelectorAll(".telemetry-pill").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const p = btn.dataset.pulse;
       updateQuietPulseVisual(p);
@@ -1318,11 +1527,11 @@ function bindEvents() {
     });
   });
 
-  // Goal Switcher (3 personalization modes)
-  document.querySelectorAll(".goal-btn").forEach((btn) => {
+  // Hero 3-Mode Personalization Switcher
+  document.querySelectorAll(".situation-pill").forEach((btn) => {
     btn.addEventListener("click", async () => {
       state.activeMode = btn.dataset.mode;
-      document.querySelectorAll(".goal-btn").forEach((b) => {
+      document.querySelectorAll(".situation-pill").forEach((b) => {
         const on = b === btn;
         b.classList.toggle("active", on);
         b.setAttribute("aria-pressed", String(on));
@@ -1338,14 +1547,21 @@ function bindEvents() {
     });
   });
 
-  // Zero-Tag sample chips & submit
+  // Zero-Tag one-click sample chips & submit
   document.querySelectorAll(".sample-chip").forEach((chip) => {
     chip.addEventListener("click", () => {
-      document.getElementById("zero-tag-input").value = chip.dataset.sample || "";
-      document.getElementById("zero-tag-input").focus();
+      const sample = chip.dataset.sample || "";
+      document.getElementById("zero-tag-input").value = sample;
+      handleZeroTagSubmit(sample, []);
     });
   });
   document.getElementById("zero-tag-submit").addEventListener("click", () => handleZeroTagSubmit());
+  document.getElementById("zero-tag-input").addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      handleZeroTagSubmit();
+    }
+  });
   document.getElementById("actual-res-turn2-btn").addEventListener("click", () => {
     handleZeroTagSubmit("일정이 아직 확정 전이고 상황에 따라 매매나 새 세입자를 구할 수도 있습니다.", state.turnHistory);
   });
@@ -1353,9 +1569,11 @@ function bindEvents() {
   // Citations drawer toggle
   document.getElementById("toggle-citations-btn").addEventListener("click", () => {
     const det = document.getElementById("citation-details");
+    const btn = document.getElementById("toggle-citations-btn");
     const ico = document.getElementById("toggle-citations-icon");
     const open = det.hidden;
     det.hidden = !open;
+    btn.setAttribute("aria-expanded", String(open));
     ico.style.transform = open ? "rotate(180deg)" : "rotate(0deg)";
   });
 
@@ -1369,7 +1587,7 @@ function bindEvents() {
   });
 
   // Evidence Markdown downloads
-  ["btn-evidence-md", "btn-top-evidence", "btn-contract-evidence-md", "btn-footer-evidence"].forEach((id) => {
+  ["btn-evidence-md", "btn-contract-evidence-md", "btn-footer-evidence"].forEach((id) => {
     document.getElementById(id)?.addEventListener("click", downloadEvidenceMarkdown);
   });
 
@@ -1385,7 +1603,7 @@ function bindEvents() {
     const val = Number(e.target.value || 0);
     const deposit = Number(state.data?.profile?.deposit_krw || 300000000);
     document.getElementById("edit-warn").hidden = val <= deposit / 20;
-    if (val > 0) renderCapLineBar(deposit, val);
+    if (val > 0) renderCapComparisonGraph(deposit, val, state.activeMode);
   });
   document.getElementById("confirm-edit-btn").addEventListener("click", confirmEdit);
   document.getElementById("cancel-edit-btn").addEventListener("click", () => { document.getElementById("edit-box").hidden = true; });
