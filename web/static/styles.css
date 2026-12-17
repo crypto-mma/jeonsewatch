@@ -1994,7 +1994,7 @@ button.check:hover {
   }
 
   .hero {
-    padding: 12px 20px 0;
+    padding: 8px 20px 0;
   }
 
   .pebble {
@@ -2020,7 +2020,7 @@ button.check:hover {
   }
 
   .pebble-shadow {
-    bottom: -16px;
+    bottom: -14px;
   }
 
   .hero-h1-desktop,
@@ -2035,23 +2035,23 @@ button.check:hover {
 
   .hero h1 {
     font-size: 26px;
-    margin-top: 18px;
+    margin-top: 14px;
     line-height: 1.32;
   }
 
   .hero p {
     font-size: 15px;
-    margin-top: 8px;
+    margin-top: 6px;
   }
 
   .pulse {
     width: auto;
     max-width: none;
-    margin: 22px 20px 0;
+    margin: 16px 20px 0;
     background: #FFFFFF;
     border-radius: 20px;
     box-shadow: var(--shadow);
-    padding: 16px 16px 14px;
+    padding: 14px 16px 12px;
     border: 1px solid rgba(230, 233, 239, 0.7);
   }
 
@@ -2114,9 +2114,9 @@ button.check:hover {
   .alert {
     width: auto;
     max-width: none;
-    margin: 14px 20px 0;
+    margin: 12px 20px 0;
     padding: 16px;
-    gap: 14px;
+    gap: 12px 14px;
     align-items: flex-start;
     flex-wrap: wrap;
   }
@@ -2158,7 +2158,7 @@ button.check:hover {
 
   .spacer {
     display: block;
-    height: 150px;
+    height: 144px;
   }
 
   .composer-wrap {
@@ -2166,8 +2166,8 @@ button.check:hover {
     left: 0;
     right: 0;
     bottom: 0;
-    padding: 10px 16px 18px;
-    background: linear-gradient(180deg, rgba(255, 255, 255, 0), #FFFFFF 26%);
+    padding: 2px 16px 18px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0), #FFFFFF 22%);
     z-index: 15;
   }
 
