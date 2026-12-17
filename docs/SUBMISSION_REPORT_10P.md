@@ -4,6 +4,7 @@
 - **작품명**: JeonseWatch (전세파수꾼) v5
 - **팀명**: `crypto-mma`
 - **라이브 웹·모바일 URL**: `https://crypto-mma.github.io/jeonsewatch/`
+- **시연 영상 URL (YouTube, 1:54 / 114.0s)**: `https://youtu.be/-tfJ4kwMmRQ`
 - **저장소 URL**: `https://github.com/crypto-mma/jeonsewatch`
 - **도메인**: 대한민국 주거 임대차(전세·월세) 계약 24개월 선제 보호 (단일 도메인 팩)
 - **데이터 정책**: 모든 인물·주소·계약서·등기부 스냅샷·보증증권·계좌는 100% 합성 데이터
@@ -19,7 +20,7 @@
 | **대표 지표 (30건 Ablation + Blind 무태그 벤치)** | 동일 `JeonseWatchEngine` 가드 OFF vs ON 및 **전량 태그 제거 Blind 30건** 실실행: 개입 재현율 **9/9 (100%)**, 침묵 오탐 **0/16 (0%)**, 함정 차단 **5/5 (100%)**, 서버 검증 **11/11 (100%)**, **LLM 호출 절감률 -63.3% (11 vs 30호출, 19/30건 0호출 차단)** |
 | **토큰 실측 (실제 라이브 Gemini 9장면)** | `langchain-google-genai` (`gemini-3.8-flash`) 9장면 엔드투엔드 실실행: **9/9 (100%) 통과**, **Verifier 9/9 (100%) PASS**(`evt_06` 제3조 제4항 포함), 금지 경로 접근 **0건**, 실측 토큰 **671,592** (입력 611,849 / 출력 59,743, **61회** 호출), 총 지연 **479.0초**, 장면 3 침묵+월간 브리핑 **0 LLM 호출 · 0토큰 · 2.9ms** 입증 |
 | **v4 핵심 3대 강화** | (1) **Zero-Tag 원문 복합 분해**(`POST /api/intake`) + **Blind 30건 벤치**, (2) **SQLite 영속 장부** + `edit`/`reject` **어조·양보 상한 학습** + **법령 확장(제3조 제4항·제6조의3 제1항 제8호·제5항)** + **Verifier 1-Shot Self-Repair**, (3) **3-Tier 알림 위계(월간 1줄 브리핑)** + **실거주 2턴 반박** + **분쟁대비 증빙 MD 원클릭 저장** |
-| **재현 방법** | 라이브 Stitch v5 A안 웹·모바일: `https://crypto-mma.github.io/jeonsewatch/` / API 키 없이 로컬 보존 재생: `make replay-recorded` / 전체 테스트·벤치·데모: `make test && make bench && make demo` (32/32 PASS) |
+| **재현 방법 · 시연 영상** | 라이브 Stitch v5 A안 웹·모바일: `https://crypto-mma.github.io/jeonsewatch/` / 시연 영상(1:54 · 114.0s): `https://youtu.be/-tfJ4kwMmRQ` / API 키 없이 로컬 보존 재생: `make replay-recorded` / 전체 테스트·벤치·데모: `make test && make bench && make demo` (32/32 PASS) |
 | **하지 않는 것** | 외부 문자·메일 자동 발송, 법률 판단·법률 자문 대행, 실제 대법원 인터넷등기소 실시간 조회·결제 |
 
 JeonseWatch(전세파수꾼) v4는 2년 임대차 기간 중 평온한 날에는 0토큰으로 침묵하고, 비긴급 변동은 월간 1줄 브리핑에 조용히 기록하며, 보증금 손실이나 권리 침해 위험이 생기는 날에만 LangChain Deep Agents 파이프라인을 가동해 근거가 서버 검증된 통지문 초안과 분쟁대비 증빙 MD를 사용자 승인(`approve` / `edit` / `reject`) 앞에 준비하는 개인 보호 에이전트입니다.
@@ -145,5 +146,10 @@ make bench                    # 30건 Ablation + Blind Zero-Tag + 라이브 9장
 make replay-recorded          # API 키 없이 커밋된 라이브 Gemini 9장면 보존 재생 UI
 make lint-hygiene             # 시크릿·식별자·경로·금지 문자 0건 확인
 ```
+
+- **라이브 웹·모바일 서비스**: `https://crypto-mma.github.io/jeonsewatch/`
+- **시연 영상 (YouTube, 1:54 / 114.0s, 1080p 한국어 음성)**: `https://youtu.be/-tfJ4kwMmRQ`
+- **공식 9쪽 출품 보고서**: `docs/JeonseWatch-submission-report-9p.pdf`
+- **대표 썸네일 (1280x720, v5)**: `docs/thumbnail-1280x720.png`
 
 > **고정 면책 문구**: 본 초안은 법률 자문이 아니며 사용자 승인 전 외부로 발송되지 않습니다. 가압류·복합 권리 분쟁 시 전문가 확인을 권고합니다.

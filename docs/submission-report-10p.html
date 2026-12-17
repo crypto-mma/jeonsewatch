@@ -188,6 +188,47 @@
       color: var(--ink);
     }
 
+    a.doc-link {
+      color: var(--indigo);
+      text-decoration: none;
+    }
+
+    .video-banner {
+      display: grid;
+      grid-template-columns: 60mm 1fr;
+      gap: 10px;
+      align-items: center;
+      background: var(--tint);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 7px 9px;
+      margin: 8px 0 8px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .video-banner img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      border: 1px solid var(--line);
+    }
+
+    .video-banner .vb-title {
+      font-size: 9pt;
+      font-weight: 700;
+      color: var(--indigo);
+      margin-bottom: 3px;
+    }
+
+    .video-banner .vb-meta {
+      font-size: 8.1pt;
+      color: var(--muted);
+      line-height: 1.42;
+      margin-bottom: 0;
+    }
+
     pre {
       font-family: ui-monospace, "SF Mono", Menlo, monospace;
       font-size: 8.4pt;
@@ -478,8 +519,8 @@
           <td>(1) Zero-Tag 원문 복합 분해(<code>POST /api/intake</code>) + Blind 30건 벤치, (2) SQLite 영속 장부 + <code>edit</code> 어조·양보 상한 2턴 학습 + 법령 확장(제3조 제4항·제6조의3 제1항 제8호·제5항) + Verifier 1-Shot Self-Repair, (3) 3-Tier 알림 + 실거주 2턴 반박 + 증빙 MD 저장 + <strong>Stitch v5 A안(Pickle형) 개인 에이전트 UI</strong></td>
         </tr>
         <tr>
-          <td><strong>재현 방법</strong></td>
-          <td>라이브 Stitch v5 A안 웹·모바일 즉시 체험: <code>https://crypto-mma.github.io/jeonsewatch/</code><br/>API 키 없이 로컬 보존 재생: <code>make replay-recorded</code> · 전체 검증: <code>make test &amp;&amp; make bench &amp;&amp; make demo</code> (32/32 PASS)</td>
+          <td><strong>재현 방법 · 시연 영상</strong></td>
+          <td>라이브 Stitch v5 A안 웹·모바일: <code><a class="doc-link" href="https://crypto-mma.github.io/jeonsewatch/">https://crypto-mma.github.io/jeonsewatch/</a></code> · 시연 영상(1:54 / 114.0s): <code><a class="doc-link" href="https://youtu.be/-tfJ4kwMmRQ">https://youtu.be/-tfJ4kwMmRQ</a></code><br/>API 키 없이 로컬 보존 재생: <code>make replay-recorded</code> · 전체 검증: <code>make test &amp;&amp; make bench &amp;&amp; make demo</code> (32/32 PASS)</td>
         </tr>
         <tr>
           <td><strong>하지 않는 것</strong></td>
@@ -1159,13 +1200,23 @@ make replay-recorded          # API 키 없이 커밋된 라이브 Gemini 9장�
 HEADLESS=1 make replay-recorded  # 헤드리스 HTTP 200 일괄 검증 (traces/ 무변경)
 make lint-hygiene             # 시크릿 패턴·식별자·경로·금지 문자 0건 확인</pre>
 
-    <h3>핵심 산출물 인덱스</h3>
+    <h3>핵심 산출물 인덱스 및 v5 시연 영상</h3>
+    <div class="video-banner">
+      <img src="./thumbnail-1280x720.png" alt="전세파수꾼 v5 시연 영상 대표 썸네일 1280x720" />
+      <div>
+        <div class="vb-title">공식 시연 영상 (YouTube · 1:54 / 114.0s · 1080p 한국어 음성)</div>
+        <p class="vb-meta">
+          <strong>URL</strong>: <code><a class="doc-link" href="https://youtu.be/-tfJ4kwMmRQ">https://youtu.be/-tfJ4kwMmRQ</a></code><br/>
+          <strong>라이브 웹·모바일</strong>: <code><a class="doc-link" href="https://crypto-mma.github.io/jeonsewatch/">https://crypto-mma.github.io/jeonsewatch/</a></code><br/>
+          Quiet Pulse 0토큰 침묵, 5% 상한 비교, 라이브 Gemini 초안, 2턴 수정 선호 학습, Zero-Tag 복합 분해, 모바일 390px 실화면을 1분 54초로 시연합니다.
+        </p>
+      </div>
+    </div>
     <ul>
-      <li><strong>라이브 웹·모바일 서비스</strong>: <code>https://crypto-mma.github.io/jeonsewatch/</code> (GitHub Pages 무인증 200 OK · Stitch v5 A안 데스크톱/모바일)</li>
       <li><code>traces/live_gemini_summary.json</code> &amp; <code>traces/SUMMARY.md</code>: 라이브 <code>gemini-3.8-flash</code> 9장면 실측 집계 및 JSONL 원시 트레이스 9종</li>
       <li><code>bench/results.json</code>: <code>deterministic_30_case_benchmark</code> + <code>blind_zero_tag_30_case_benchmark</code> + <code>live_gemini_9_scene_verification</code> 실측 JSON</li>
       <li><code>docs/SUBMISSION_REPORT_10P.md</code> &amp; <code>docs/submission-report-10p.html</code> &amp; <code>docs/JeonseWatch-submission-report-9p.pdf</code>: 공식 9쪽 출품 보고서</li>
-      <li><code>docs/thumbnail-1280x720.png</code>: 1280x720 대표 썸네일</li>
+      <li><code>docs/thumbnail-1280x720.png</code>: 1280x720 v5 대표 썸네일</li>
     </ul>
 
     <div class="callout brick" style="margin-top: 10px;">

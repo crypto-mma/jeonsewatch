@@ -5,6 +5,7 @@
 2026 LangChain Personal Agent Hackathon (AI Factory `#9326`) 출품용 단일 도메인 구현(`core/` 공용 엔진 + `packs/jeonse/` 전세 도메인 팩)입니다. 모든 인물, 주소, 계약서, 등기부 스냅샷, 보증증권, 계좌 번호는 100% 합성 데이터입니다.
 
 - **라이브 웹·모바일 서비스 (설치·인증 불필요)**: [https://crypto-mma.github.io/jeonsewatch/](https://crypto-mma.github.io/jeonsewatch/)
+- **시연 영상 (YouTube, 1:54 / 114.0s)**: [https://youtu.be/-tfJ4kwMmRQ](https://youtu.be/-tfJ4kwMmRQ)
 - **소스 저장소**: [https://github.com/crypto-mma/jeonsewatch](https://github.com/crypto-mma/jeonsewatch)
 
 ## Quickstart (1분 재현)
@@ -70,7 +71,8 @@ make replay-recorded # 커밋된 라이브 9장면 트레이스 보존 재생 �
 ## 공식 산출물 및 핵심 실행 트레이스 (9 Scenes)
 
 - 공식 출품 보고서(9쪽 A4): `docs/SUBMISSION_REPORT_10P.md`, `docs/submission-report-10p.html`, `docs/JeonseWatch-submission-report-9p.pdf`
-- 대표 썸네일(1280x720): `docs/thumbnail-1280x720.png`
+- 시연 영상 (YouTube, 1:54 / 114.0s, 1080p 한국어 음성): [https://youtu.be/-tfJ4kwMmRQ](https://youtu.be/-tfJ4kwMmRQ)
+- 대표 썸네일(1280x720, v5): `docs/thumbnail-1280x720.png`
 - 라이브 Gemini 트레이스 집계: `traces/live_gemini_summary.json`, `traces/SUMMARY.md` 및 개별 JSONL 9건:
 
 1. `traces/scene_01_action_increase_approve.jsonl`: 5% 초과 인상 요구(`stay`, 미사용) -> 계획 + 파일 읽기 + 계산 + 검증 + 승인
