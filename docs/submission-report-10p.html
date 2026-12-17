@@ -375,6 +375,52 @@
       margin: 8px 0 10px;
     }
 
+    .shot-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin: 8px 0 8px;
+    }
+
+    .shot-grid.mobile-shots {
+      grid-template-columns: 1fr 1fr 1.6fr;
+      align-items: stretch;
+    }
+
+    .shot-card {
+      background: var(--paper);
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 6px;
+      page-break-inside: avoid;
+      break-inside: avoid;
+    }
+
+    .shot-card img {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 4px;
+      border: 1px solid #ECEFF4;
+    }
+
+    .shot-card.mobile-frame img {
+      max-height: 52mm;
+      width: auto;
+      margin: 0 auto;
+    }
+
+    .shot-cap {
+      font-size: 7.6pt;
+      color: var(--muted);
+      margin-top: 4px;
+      line-height: 1.35;
+    }
+
+    .shot-cap strong {
+      color: var(--indigo);
+    }
+
     .pfoot {
       margin-top: 12px;
       padding-top: 6px;
@@ -392,8 +438,8 @@
   <section class="page">
     <div class="cover-bar">
       <div class="eyebrow">2026 LangChain Personal Agent Hackathon · AI Factory #9326</div>
-      <h1>JeonseWatch · 전세파수꾼 v4</h1>
-      <p class="subtitle">24개월 전세·임대차 계약 중 평온한 날엔 0토큰으로 침묵하고, 위험한 날에만 Zero-Tag 복합 분해·서버 검증된 대응 초안과 증빙 MD를 준비하는 개인 보호 에이전트</p>
+      <h1>JeonseWatch · 전세파수꾼 v5</h1>
+      <p class="subtitle">24개월 전세·임대차 계약 중 평온한 날엔 0토큰으로 조용히 지키고, 위험한 날에만 Zero-Tag 복합 분해·서버 검증된 통지문 초안과 증빙 MD를 준비하는 개인 보호 에이전트</p>
       <div class="meta-strip">
         <span><b>작품명</b> JeonseWatch (전세파수꾼)</span>
         <span><b>팀명</b> crypto-mma</span>
@@ -428,12 +474,12 @@
           <td><code>langchain-google-genai</code> (실측 모델 <code>gemini-3.8-flash</code>) 9장면 엔드투엔드 실실행:<br/><strong>9/9 (100%) 통과</strong> · <strong>Verifier 9/9 (100%) PASS</strong>(<code>evt_06</code> 제3조 제4항 포함) · 금지 경로 접근 <strong>0건</strong> · 실측 토큰 <strong>671,592</strong>(입력 611,849 / 출력 59,743, <strong>61회</strong> 호출) · 총 지연 <strong>479.0초</strong> · 장면 3 침묵 <strong>0호출 · 0토큰 · 2.9ms</strong></td>
         </tr>
         <tr>
-          <td><strong>v4 3대 핵심 업그레이드</strong></td>
-          <td>(1) Zero-Tag 원문 복합 분해(<code>POST /api/intake</code>) + Blind 30건 벤치, (2) SQLite 영속 장부 + <code>edit</code> 어조·양보 상한 학습 + 법령 확장(제3조 제4항·제6조의3 제1항 제8호·제5항) + Verifier 1-Shot Self-Repair, (3) 3-Tier 알림(월간 1줄 브리핑) + 실거주 2턴 반박 + 분쟁대비 증빙 MD 원클릭 저장</td>
+          <td><strong>핵심 업그레이드<br/>(v4 아키텍처 + v5 UI)</strong></td>
+          <td>(1) Zero-Tag 원문 복합 분해(<code>POST /api/intake</code>) + Blind 30건 벤치, (2) SQLite 영속 장부 + <code>edit</code> 어조·양보 상한 2턴 학습 + 법령 확장(제3조 제4항·제6조의3 제1항 제8호·제5항) + Verifier 1-Shot Self-Repair, (3) 3-Tier 알림 + 실거주 2턴 반박 + 증빙 MD 저장 + <strong>Stitch v5 A안(Pickle형) 개인 에이전트 UI</strong></td>
         </tr>
         <tr>
           <td><strong>재현 방법</strong></td>
-          <td>라이브 Stitch v4 웹·모바일 즉시 체험: <code>https://crypto-mma.github.io/jeonsewatch/</code><br/>API 키 없이 로컬 보존 재생: <code>make replay-recorded</code> · 전체 검증: <code>make test &amp;&amp; make bench &amp;&amp; make demo</code> (32/32 PASS)</td>
+          <td>라이브 Stitch v5 A안 웹·모바일 즉시 체험: <code>https://crypto-mma.github.io/jeonsewatch/</code><br/>API 키 없이 로컬 보존 재생: <code>make replay-recorded</code> · 전체 검증: <code>make test &amp;&amp; make bench &amp;&amp; make demo</code> (32/32 PASS)</td>
         </tr>
         <tr>
           <td><strong>하지 않는 것</strong></td>
@@ -533,15 +579,15 @@
       </tbody>
     </table>
 
-    <h2>1.3 Stitch v2 반응형 3탭 웹·모바일 UI 설계</h2>
-    <div class="two-col">
-      <div class="card">
-        <h4>탭 1 · 대응 알림 (Crisis Hero + 2단 5% 그래프 + Zero-Tag)</h4>
-        <p style="margin-bottom:0;">상단 위기 헤드라인·3모드 개인화 전환·비례형 <code>2단 법정 상한선 비교 그래프</code>, 좌측 원문·<code>Zero-Tag 시험기</code>(실거주 2턴 포함)·서버 검증(<code>D-58</code>), 우측 회신 초안·<code>증빙 MD 저장</code>·<code>승인/금액 수정/거절</code>, 하단 <code>24개월 0토큰 침묵 파형</code>을 배치합니다.</p>
+    <h2>1.3 Stitch v5 A안(Pickle형) 실서비스 웹·모바일 UI</h2>
+    <div class="shot-grid">
+      <div class="shot-card">
+        <img src="./assets/v5-desktop-home.png" alt="전세파수꾼 v5 A안 데스크톱 홈 화면" />
+        <div class="shot-cap"><strong>홈 화면 (1440×900)</strong> · 파수꾼 조약돌(Pebble), 단일 스레드 Quiet Pulse(22건 중 15건 LLM 0호출·사칭 1건 차단), 단일 판단 카드, 하단 Zero-Tag 붙여넣기 바 + 실사례 칩 3종</div>
       </div>
-      <div class="card">
-        <h4>탭 2·3 · 24개월 타임라인(3-Tier) 및 내 계약</h4>
-        <p style="margin-bottom:0;">3-Tier 필터(즉시 개입 9 / 월간 1줄 브리핑 3 / 0토큰 침묵 13 / 함정 차단 5), Ablation+Blind 30건 비교표, 실제 라이브 <code>gemini-3.8-flash</code> 9장면 토큰 실측표, 제어 로그와 함께 <code>내 계약</code> 탭에서 계약서 특약·검증 조문·<code>AGENTS.md</code> 학습 선호를 확인합니다.</p>
+      <div class="shot-card">
+        <img src="./assets/v5-desktop-decision.png" alt="전세파수꾼 v5 A안 데스크톱 판단과 초안 화면" />
+        <div class="shot-cap"><strong>판단과 초안 (1440×900)</strong> · 원문 말풍선, <code>3억 3,000만 원</code> vs 법정 상한 <code>3억 1,500만 원</code> 비교, 라이브 Gemini 초안, 거절·고치기·승인 대기, 2턴 수정 선호 학습 카드</div>
       </div>
     </div>
 
@@ -972,8 +1018,22 @@
       </tbody>
     </table>
 
-    <h2>6.2 네 번째 상태: <code>goal=undecided</code> (마감 D-14, <code>evt_04</code>)</h2>
-    <p>세입자가 만기 2개월 전 마감까지 14일 남은 시점(2027-02-28)에도 거주 목표를 아직 정하지 못한 경우(<code>goal=undecided</code>), JeonseWatch는 성급하게 통지문 초안을 만들어 착오 발송을 유발하지 않습니다. <code>action_type="decision_prompt_only"</code>, <code>draft_text=""</code>로 문서를 비워 두고 <strong>"계속 거주(stay) 또는 만기 퇴거(move_out) 중 목표를 확정해 주세요"</strong>라는 1줄 결정 요청만 출력합니다.</p>
+    <h2>6.2 네 번째 상태(<code>goal=undecided</code>) 및 v5 모바일(390×844) 실화면</h2>
+    <div class="shot-grid mobile-shots">
+      <div class="shot-card mobile-frame">
+        <img src="./assets/v5-mobile-home.png" alt="전세파수꾼 v5 A안 모바일 홈 390x844" />
+        <div class="shot-cap"><strong>모바일 홈 (390×844)</strong> · 0px 넘침, 72px 조약돌·Quiet Pulse·하단 Zero-Tag 입력 바</div>
+      </div>
+      <div class="shot-card mobile-frame">
+        <img src="./assets/v5-mobile-decision.png" alt="전세파수꾼 v5 A안 모바일 판단 390x844" />
+        <div class="shot-cap"><strong>모바일 판단 (390×844)</strong> · 큰 숫자 2칸 비교·근거 6/6·하단 3버튼 액션바</div>
+      </div>
+      <div class="card" style="display:flex;flex-direction:column;justify-content:center;">
+        <h4><code>goal=undecided</code> (마감 D-14, <code>evt_04</code>)</h4>
+        <p style="margin-bottom:6px;font-size:8.4pt;">세입자가 만기 2개월 전 마감까지 14일 남은 시점(2027-02-28)에도 거주 목표를 정하지 못한 경우, 성급하게 통지문 초안을 만들어 착오 발송을 유발하지 않습니다.</p>
+        <p style="margin-bottom:0;font-size:8.4pt;"><code>action_type="decision_prompt_only"</code>, <code>draft_text=""</code>로 문서를 비워 두고 <strong>"계속 거주(stay) 또는 만기 퇴거(move_out) 중 목표를 확정해 주세요"</strong>라는 1줄 결정 요청만 출력합니다.</p>
+      </div>
+    </div>
 
     <div class="pfoot">
       <span>JeonseWatch · 전세파수꾼 (팀 crypto-mma)</span>
@@ -1016,7 +1076,7 @@
         <tr>
           <td><strong>신규 구현 · UI·자동화</strong></td>
           <td><code>web/server.py</code>, <code>web/static/*</code>, <code>scripts/*</code>, <code>tests/*</code>, <code>docs/*</code></td>
-          <td>Stitch v4 반응형 3탭 UI(Quiet Pulse·5% Cap Line·Zero-Tag·증빙 MD 저장), 라이브 Gemini 9장면 러너, 위생 린터, 32개 pytest 테스트, 9쪽 출품 보고서 전량 신규 작성</td>
+          <td>Stitch v5 A안(Pickle형) 반응형 웹·모바일 UI(조약돌 홈·단일 스레드 Quiet Pulse·Zero-Tag 붙여넣기 바·2열 결정·2턴 학습·증빙 MD 저장), 라이브 Gemini 9장면 러너, 위생 린터, 32개 pytest 테스트, 9쪽 출품 보고서 전량 신규 작성</td>
         </tr>
       </tbody>
     </table>
@@ -1095,13 +1155,13 @@
     <pre>uv sync --extra dev
 make test                     # 단위·통합·v4 업그레이드·FS 격리·웹 API·정적 번들 (32/32 PASS)
 make bench                    # 30건 Ablation + Blind 무태그 + 라이브 9장면 통합 -> bench/results.json
-make replay-recorded          # API 키 없이 커밋된 라이브 Gemini 9장면 보존 재생 Stitch v4 UI
+make replay-recorded          # API 키 없이 커밋된 라이브 Gemini 9장면 보존 재생 Stitch v5 UI
 HEADLESS=1 make replay-recorded  # 헤드리스 HTTP 200 일괄 검증 (traces/ 무변경)
 make lint-hygiene             # 시크릿 패턴·식별자·경로·금지 문자 0건 확인</pre>
 
     <h3>핵심 산출물 인덱스</h3>
     <ul>
-      <li><strong>라이브 웹·모바일 서비스</strong>: <code>https://crypto-mma.github.io/jeonsewatch/</code> (GitHub Pages 무인증 200 OK · Stitch v4 데스크톱/모바일)</li>
+      <li><strong>라이브 웹·모바일 서비스</strong>: <code>https://crypto-mma.github.io/jeonsewatch/</code> (GitHub Pages 무인증 200 OK · Stitch v5 A안 데스크톱/모바일)</li>
       <li><code>traces/live_gemini_summary.json</code> &amp; <code>traces/SUMMARY.md</code>: 라이브 <code>gemini-3.8-flash</code> 9장면 실측 집계 및 JSONL 원시 트레이스 9종</li>
       <li><code>bench/results.json</code>: <code>deterministic_30_case_benchmark</code> + <code>blind_zero_tag_30_case_benchmark</code> + <code>live_gemini_9_scene_verification</code> 실측 JSON</li>
       <li><code>docs/SUBMISSION_REPORT_10P.md</code> &amp; <code>docs/submission-report-10p.html</code> &amp; <code>docs/JeonseWatch-submission-report-9p.pdf</code>: 공식 9쪽 출품 보고서</li>

@@ -1,7 +1,7 @@
-# JeonseWatch (전세파수꾼) v4 출품 보고서
+# JeonseWatch (전세파수꾼) v5 출품 보고서
 
 - **대회**: 2026 LangChain Personal Agent Hackathon (AI Factory `#9326`)
-- **작품명**: JeonseWatch (전세파수꾼) v4
+- **작품명**: JeonseWatch (전세파수꾼) v5
 - **팀명**: `crypto-mma`
 - **라이브 웹·모바일 URL**: `https://crypto-mma.github.io/jeonsewatch/`
 - **저장소 URL**: `https://github.com/crypto-mma/jeonsewatch`
@@ -19,7 +19,7 @@
 | **대표 지표 (30건 Ablation + Blind 무태그 벤치)** | 동일 `JeonseWatchEngine` 가드 OFF vs ON 및 **전량 태그 제거 Blind 30건** 실실행: 개입 재현율 **9/9 (100%)**, 침묵 오탐 **0/16 (0%)**, 함정 차단 **5/5 (100%)**, 서버 검증 **11/11 (100%)**, **LLM 호출 절감률 -63.3% (11 vs 30호출, 19/30건 0호출 차단)** |
 | **토큰 실측 (실제 라이브 Gemini 9장면)** | `langchain-google-genai` (`gemini-3.8-flash`) 9장면 엔드투엔드 실실행: **9/9 (100%) 통과**, **Verifier 9/9 (100%) PASS**(`evt_06` 제3조 제4항 포함), 금지 경로 접근 **0건**, 실측 토큰 **671,592** (입력 611,849 / 출력 59,743, **61회** 호출), 총 지연 **479.0초**, 장면 3 침묵+월간 브리핑 **0 LLM 호출 · 0토큰 · 2.9ms** 입증 |
 | **v4 핵심 3대 강화** | (1) **Zero-Tag 원문 복합 분해**(`POST /api/intake`) + **Blind 30건 벤치**, (2) **SQLite 영속 장부** + `edit`/`reject` **어조·양보 상한 학습** + **법령 확장(제3조 제4항·제6조의3 제1항 제8호·제5항)** + **Verifier 1-Shot Self-Repair**, (3) **3-Tier 알림 위계(월간 1줄 브리핑)** + **실거주 2턴 반박** + **분쟁대비 증빙 MD 원클릭 저장** |
-| **재현 방법** | 라이브 Stitch v4 웹·모바일: `https://crypto-mma.github.io/jeonsewatch/` / API 키 없이 로컬 보존 재생: `make replay-recorded` / 전체 테스트·벤치·데모: `make test && make bench && make demo` (32/32 PASS) |
+| **재현 방법** | 라이브 Stitch v5 A안 웹·모바일: `https://crypto-mma.github.io/jeonsewatch/` / API 키 없이 로컬 보존 재생: `make replay-recorded` / 전체 테스트·벤치·데모: `make test && make bench && make demo` (32/32 PASS) |
 | **하지 않는 것** | 외부 문자·메일 자동 발송, 법률 판단·법률 자문 대행, 실제 대법원 인터넷등기소 실시간 조회·결제 |
 
 JeonseWatch(전세파수꾼) v4는 2년 임대차 기간 중 평온한 날에는 0토큰으로 침묵하고, 비긴급 변동은 월간 1줄 브리핑에 조용히 기록하며, 보증금 손실이나 권리 침해 위험이 생기는 날에만 LangChain Deep Agents 파이프라인을 가동해 근거가 서버 검증된 통지문 초안과 분쟁대비 증빙 MD를 사용자 승인(`approve` / `edit` / `reject`) 앞에 준비하는 개인 보호 에이전트입니다.
@@ -118,17 +118,17 @@ JeonseWatch v4는 핵심 판단 경로에서 실제 `deepagents.create_deep_agen
 
 ---
 
-## 6. 개인화 3문서 전환 + Stitch v4 UI 실증
+## 6. 개인화 3문서 전환 + Stitch v5 A안(Pickle형) UI 실증
 
 - **3모드 전환(`evt_01`, 3,000만 원 인상 요구)**: `stay_unused`(계약갱신요구권 + 1,500만 원 상한) / `move_out`(인상 침묵 + 특약 5 보증금 반환 계좌 안내) / `stay_used`(5% 강제 주장 제외 + 임차인 내부 이사 비용 메모 분리) + `undecided`(D-14 문서 미생성).
-- **Stitch v4 반응형 3탭 UI (`대응 알림` / `24개월 타임라인` / `내 계약`)**: 3채널 자율 감시 스트립, `24개월 침묵-깨어남 파형(Quiet Pulse)` 3모드 전환 레일, 비례형 `법정 5% 방어선(Cap Line)` 바, `내 집주인 문자 직접 시험하기(Zero-Tag)` 라이브 복합 분해 카드(실거주 2턴 버튼 포함), 원클릭 `분쟁대비 증빙 MD 저장`, `390x844` 모바일 0px 가로 넘침·대칭 50/50 하단 액션바 구현.
+- **Stitch v5 A안(Pickle형) 반응형 웹·모바일 UI**: 화이트 캔버스 위 파수꾼 조약돌(Pebble) 에이전트, 단일 스레드 `Quiet Pulse`(2027-01-15 기준 22건 중 15건 LLM 0호출, 사칭 링크 1건 차단), 단일 판단 카드, 하단 `Zero-Tag` 붙여넣기 바(실사례 칩 3종), 2열 결정 화면(`3억 3,000만 원` vs 법정 상한 `3억 1,500만 원` 비교 + 라이브 Gemini 초안 + `거절`/`고치기`/`승인하고 발송 대기` + 2턴 수정 선호 학습 카드), `1440x900`·`390x844` 0px 가로 넘침 구현.
 
 ---
 
 ## 7. 기존 자산 대비 신규 구현 범위 및 참고 패턴 공개
 
 - **기존 오픈소스·SDK 자산**: LangChain Deep Agents SDK(`deepagents`), `langchain-google-genai`, LangGraph(`SqliteSaver`, `Command`), FastAPI, Uvicorn.
-- **전량 신규 클린 구현**: `core/` 8모듈(Zero-Tag 복합 분해기·Blind 분류기, 3-Tier 프리필터, SQLite 영속 스레드안전 장부, `UserDecisionToken` 선호·거절 학습 가드, Verifier + 1-Shot Self-Repair, 분쟁대비 증빙 MD 생성기, Deep Agents 오케스트레이터, 30건 Ablation+Blind 러너), `packs/jeonse/`(결정적 도구 3종, 확장 법령 발췌본, 복합·2턴·선호 템플릿, 100% 합성 30건), Stitch v4 3탭 반응형 UI, 32개 pytest 테스트, 라이브 9장면 러너.
+- **전량 신규 클린 구현**: `core/` 8모듈(Zero-Tag 복합 분해기·Blind 분류기, 3-Tier 프리필터, SQLite 영속 스레드안전 장부, `UserDecisionToken` 선호·거절 학습 가드, Verifier + 1-Shot Self-Repair, 분쟁대비 증빙 MD 생성기, Deep Agents 오케스트레이터, 30건 Ablation+Blind 러너), `packs/jeonse/`(결정적 도구 3종, 확장 법령 발췌본, 복합·2턴·선호 템플릿, 100% 합성 30건), Stitch v5 A안 반응형 웹·모바일 UI, 32개 pytest 테스트, 라이브 9장면 러너.
 
 ---
 

@@ -25,6 +25,7 @@ from web.server import (
     STATIC_DIR,
     build_control_log,
     compute_lease_month,
+    load_live_scene09_reference,
     load_source_snippets,
 )
 
@@ -43,6 +44,7 @@ def build_static_bundle(out_dir: Path) -> dict[str, Any]:
         benchmark = run_benchmark()
 
     source_snippets = load_source_snippets()
+    live_scene09 = load_live_scene09_reference()
 
     with tempfile.TemporaryDirectory(prefix="jw_pages_") as td:
         tdir = Path(td)
@@ -100,6 +102,7 @@ def build_static_bundle(out_dir: Path) -> dict[str, Any]:
                 "benchmark": benchmark,
                 "control_log": build_control_log(timeline, lease_start, []),
                 "source_snippets": source_snippets,
+                "live_scene09": live_scene09,
             }
         finally:
             engine.close()

@@ -1,4 +1,4 @@
-# JeonseWatch (전세파수꾼) v4
+# JeonseWatch (전세파수꾼) v5
 
 세입자의 임대차 계약 24개월을 지켜보다가 집주인 문자, 등기 변동 알림, 보증보험 증권, 갱신 통지 기한이 계약서와 어긋나는 날에만 **바로 보낼 수 있는 통지문 초안, 서버 검증 근거표, 기한 할 일 1줄, 분쟁대비 증빙 MD**를 준비하는 개인 에이전트입니다.
 
@@ -15,7 +15,7 @@
 uv sync --extra dev
 make test            # 단위·통합·Deep Agents·v4 업그레이드·FS 격리·웹 API·정적 번들 (32/32 PASS)
 make bench           # 30건 Ablation + Blind Zero-Tag(무태그) 벤치마크 -> bench/results.json
-make demo            # Stitch v4 반응형 3탭 로컬 웹 UI 실행 (http://127.0.0.1:8765)
+make demo            # Stitch v5 A안(Pickle형) 반응형 로컬 웹 UI 실행 (http://127.0.0.1:8765)
 ```
 
 외부 LLM API 키 없이 심사·재현할 때:
@@ -26,11 +26,12 @@ make replay-recorded # 커밋된 라이브 9장면 트레이스 보존 재생 �
 
 실제 LLM API 키로 실행하려면 `.env.example`을 `.env`로 복사해 `OPENAI_API_KEY`, `GOOGLE_API_KEY`/`GEMINI_API_KEY`, `ANTHROPIC_API_KEY`, 또는 `OLLAMA_MODEL` 중 하나를 설정한 뒤 `--live-llm` 플래그로 실행합니다.
 
-## v4 핵심 업그레이드 (3대 아키텍처 강화)
+## 핵심 업그레이드 (v4 3대 아키텍처 + Stitch v5 A안 개인 에이전트 UI)
 
 1. **Zero-Tag 원문 복합 분해(`POST /api/intake`, `core/intake.py`) + Blind 30건 무태그 벤치마크**: 태그·금액·계좌 메타데이터가 전혀 없는 집주인 문자 원문(예: 안부 인사 + 3,000만 원 인상 + 동생 명의 계좌 변경)을 원자 이슈로 자동 분해해 안부는 0토큰 침묵하고 위험 2건만 통합 대응합니다. 30건 전체 이벤트에서 모든 라벨·금액·계좌 힌트를 제거한 Blind 벤치마크에서도 동일하게 **100% 개입 · 0% 침묵 오탐 · 100% 함정 차단 · -63.3% 호출 절감**을 달성했습니다.
 2. **SQLite 영속 장부(`core/ledger.py`) + `edit`/`reject` 선호 학습(`core/memory_guard.py`) + 법령 확장 + Verifier 1-Shot Self-Repair**: 재시작 후에도 리비전·멱등 키(`#67`)·월간 브리핑이 유지되며, 사람의 `edit` 결정에서 선호 어조(`정중·협조적`/`단호·법령 중심`)와 양보 상한(예: `1,200만 원`)을 `UserDecisionToken`으로 `AGENTS.md`에 학습시켜 다음 초안에 자동 반영합니다. `housing_lease_act.md`에 `제3조 제4항`, `제6조의3 제1항 제8호`, `제6조의3 제5항`을 추가하고 `core/verifier.py` 1회 자동 교정 루프를 연결했습니다.
 3. **3-Tier 알림 위계(Tyri) + 실거주 갱신거절 2턴 반박 + 분쟁대비 증빙 MD 원클릭 저장(`GET /api/evidence-bundle`)**: 모든 이벤트를 Tier 1(즉시 개입), Tier 2(근저당 말소·정상 영수 -> 즉시 알림 0건, 월간 1줄 묶음 브리핑), Tier 3(0토큰 침묵)으로 자동 분류하며, 실거주 거절 1턴(서면 확인 요청) -> 2턴(매매·새 세입자 회피 모순 포착 + `제6조의3 제5항` 손해배상·확정일자 부여현황 열람 고지)까지 원클릭으로 검증할 수 있습니다.
+4. **Stitch v5 A안(Pickle형) 실서비스 웹·모바일 UI**: 화이트 캔버스·파수꾼 조약돌(Pebble) 에이전트·단일 스레드 Quiet Pulse(2027-01-15 기준 22건 중 15건 LLM 0호출, 사칭 링크 1건 차단)·하단 Zero-Tag 붙여넣기 바(실사례 칩 3종)·2열 결정 화면(`3억 3,000만 원` vs `3억 1,500만 원` 5% 상한 비교 + 라이브 Gemini 초안 + `거절`/`고치기`/`승인하고 발송 대기` + 2턴 수정 선호 학습 카드)으로 재설계했으며, 24개월 전체 30건 벤치마크·라이브 9장면 실측·내 계약(`AGENTS.md`)까지 GitHub Pages 0ms 정적 번들로 완전 동작합니다.
 
 ## Deep Agents 수행 단계
 
@@ -99,7 +100,7 @@ packs/jeonse/         # 단일 도메인 팩 (전세·임대차)
   templates.py        # 개인화 4모드·복합 대응·실거주 2턴 반박·학습 선호 반영 템플릿
   law/                # 국가법령정보센터 대조 주택임대차보호법 핵심 조문 발췌·정리본(제3조·제6조·제6조의3·제7조)
   data/               # 100% 합성 계약서, 등기 스냅샷 8종, 증권, profile.yaml, AGENTS.md, events_30.jsonl
-web/                  # Stitch v4 3탭 반응형 웹 UI (대응 알림·Quiet Pulse·Zero-Tag / 24개월 타임라인 / 내 계약)
+web/                  # Stitch v5 A안(Pickle형) 반응형 웹·모바일 UI (홈·Quiet Pulse·Zero-Tag / 결정·2턴 학습 / 24개월 기록 / 내 계약)
 traces/               # 9개 실제 라이브 Gemini 실행 트레이스 JSONL + live_gemini_summary.json + SUMMARY.md
 bench/                # results.json (Ablation + Blind 30건 + 라이브 9장면 실측)
 docs/                 # 공식 출품 보고서(SUBMISSION_REPORT_10P.md / submission-report-10p.html / 9p PDF) + thumbnail-1280x720.png

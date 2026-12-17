@@ -1,4 +1,4 @@
-"""Local FastAPI server for JeonseWatch v4 (Stitch v4 UI + Zero-Tag Intake + Evidence Export)."""
+"""Local FastAPI server for JeonseWatch v5 (Stitch v5 A안 Pickle-style UI + Zero-Tag Intake + Evidence Export)."""
 
 from __future__ import annotations
 
@@ -100,6 +100,39 @@ def load_source_snippets() -> dict[str, str]:
     return snippets
 
 
+def load_live_scene09_reference() -> dict[str, Any]:
+    """Read real live Gemini scene_09 trace (evt_01 initial draft + 2-turn edit preference learning)."""
+    trace_path = TRACES_DIR / "scene_09_edit_preference_learning.jsonl"
+    if not trace_path.exists():
+        return {}
+    lines = [ln for ln in trace_path.read_text(encoding="utf-8").splitlines() if ln.strip()]
+    out: dict[str, Any] = {}
+    for ln in lines:
+        rec = json.loads(ln)
+        eid = rec.get("event_id")
+        if eid not in ("evt_01", "evt_02"):
+            continue
+        draft_text = ""
+        for tc in rec.get("tool_calls") or []:
+            if tc.get("name") == "queue_notice":
+                draft_text = str((tc.get("args") or {}).get("draft_text") or "")
+        if not draft_text:
+            draft_text = str((rec.get("output") or {}).get("draft_text") or "")
+        hitl = rec.get("hitl_decision") or {}
+        out[eid] = {
+            "event_id": eid,
+            "model_name": rec.get("model_name"),
+            "llm_calls": rec.get("llm_calls", 4),
+            "total_tokens": rec.get("total_tokens", 0),
+            "process_latency_ms": rec.get("process_latency_ms", 0.0),
+            "draft_text": draft_text,
+            "edited_amount_krw": hitl.get("edited_amount_krw"),
+            "preferred_tone": hitl.get("preferred_tone"),
+            "requested_increase_krw": (rec.get("calc_cap") or {}).get("requested_increase_krw"),
+        }
+    return out
+
+
 def build_control_log(
     timeline: list[dict[str, Any]],
     lease_start: str,
@@ -148,6 +181,7 @@ class WebAppState:
         self.monthly_digest: list[dict[str, Any]] = []
         self.session_logs: list[dict[str, Any]] = []
         self.source_snippets = load_source_snippets()
+        self.live_scene09 = load_live_scene09_reference()
         self.reset()
 
     def _runtime_agents_path(self) -> Path:
@@ -203,7 +237,7 @@ def create_app(mode: str | None = None, use_live_llm: bool = False) -> FastAPI:
     app_mode = mode or os.getenv("JEONSEWATCH_MODE", "demo")
     state = WebAppState(mode=app_mode, use_live_llm=use_live_llm)
 
-    app = FastAPI(title="JeonseWatch (전세파수꾼) v4", version="0.4.0")
+    app = FastAPI(title="JeonseWatch (전세파수꾼) v5", version="0.5.0")
     app.state.jw = state
 
     if STATIC_DIR.exists():
@@ -240,6 +274,7 @@ def create_app(mode: str | None = None, use_live_llm: bool = False) -> FastAPI:
             "benchmark": state.benchmark,
             "control_log": build_control_log(state.timeline_records, lease_start, state.session_logs),
             "source_snippets": state.source_snippets,
+            "live_scene09": state.live_scene09,
         }
 
     @app.post("/api/intake")

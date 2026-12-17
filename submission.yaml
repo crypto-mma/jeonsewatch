@@ -1,4 +1,4 @@
-# 2026 LangChain Personal Agent Hackathon (AI Factory #9326) Submission Draft (v4)
+# 2026 LangChain Personal Agent Hackathon (AI Factory #9326) Submission Draft (v5)
 competition_id: "9326"
 competition_name: "2026 LangChain Personal Agent Hackathon"
 project_name: "JeonseWatch (전세파수꾼)"
@@ -69,7 +69,7 @@ scope_disclosure:
   newly_built:
     - "core/ reusable proactive agent engine (intake, prefilter, SQLite ledger, memory_guard, verifier + self-repair, evidence export, Deep Agents graph, ablation + blind bench runner)"
     - "packs/jeonse/ single-domain pack (3 deterministic tools, verified statute excerpts 제3조·제6조·제6조의3·제7조, 4-mode + compound + 2-turn templates, 100% synthetic 30-event replay)"
-    - "web/ Stitch v4 responsive 3-tab UI (Quiet Pulse ECG rail, proportional 5% Cap Line bar, live Zero-Tag intake, 24-month 3-tier timeline, contract & AGENTS.md view, 1-click evidence MD export)"
+    - "web/ Stitch v5 A안(Pickle-style) responsive web/mobile UI (Pebble companion home, single-thread Quiet Pulse, bottom Zero-Tag paste bar with 3 chips, 2-column decision screen with live Gemini draft & 2-turn edit preference learning, 24-month 3-tier archive, contract & AGENTS.md view, 1-click evidence MD export)"
 
 known_limitations:
   - "합성 등기부 텍스트 양식 1종에 맞춰 파서를 고정했으며 실제 대법원 PDF 양식 변형 전체를 다루지 않음(파싱 실패 시 추측 금지, 확인 불가 보류)."
